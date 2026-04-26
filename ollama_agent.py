@@ -173,12 +173,21 @@ TOOL_SCHEMA = [
 
 def parse_action(response_text: str) -> dict:
     """Hack parser to extract JSON from the LLM output if present."""
-    # Look for { ... }
-    # A robust regex or simple bracket matching works
     try:
         start = response_text.find('{')
-        end = response_text.rfind('}')
-        if start != -1 and end != -1 and start < end:
+        if start == -1:
+            return None
+            
+        count = 0
+        end = -1
+        for i in range(start, len(response_text)):
+            if response_text[i] == '{': count += 1
+            elif response_text[i] == '}': count -= 1
+            if count == 0:
+                end = i
+                break
+                
+        if end != -1:
             json_str = response_text[start:end+1]
             return json.loads(json_str)
     except:
@@ -192,14 +201,14 @@ You run in a loop: Reason -> Act -> Observe.
 Available tools (JSON schema):
 {json.dumps(TOOL_SCHEMA, indent=2)}
 
-When you want to take an action, output a JSON object exactly like this:
+CRITICAL RULES:
+1. If you need to use a tool, output EXACTLY ONE tool call in JSON format. Do not list all tools.
+2. Example of taking an action:
 {{
-  "tool": "tool_name",
-  "params": {{ "param1": "value1" }}
+  "tool": "get_system_info",
+  "params": {{}}
 }}
-
-If you have finished the task and have an answer for the user, simply reply directly WITHOUT JSON.
-DO NOT provide the final answer as JSON.
+3. If you have finished the task or just want to chat, reply naturally WITHOUT any JSON brackets.
 """
 
     messages = [
