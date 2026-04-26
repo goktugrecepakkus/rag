@@ -169,4 +169,4 @@ pytest tests/ -v
 | Week 3 | FinTech security suite, fraud detection, dashboard | ✅ |
 
 ## License
-This project is developed as part of the IBS4346 FinTech course at Istanbul Bilgi University.
+This project is developed as part of the IBS4346 FinTech course at Dokuz Eylül University.
