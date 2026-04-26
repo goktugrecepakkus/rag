@@ -1,12 +1,53 @@
 date,account_id,transaction_type,merchant,category,amount,currency,country,channel
 2026-04-01 10:30,1001,debit,SuperMarket,Groceries,450,TRY,Turkey,card
-2026-04-02 14:15,1001,debit,Cafe Mocha,Food,180,TRY,Turkey,card
-2026-04-03 09:00,1001,credit,Salary,Income,35000,TRY,Turkey,transfer
-2026-04-03 23:45,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
-2026-04-04 00:15,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
-2026-04-04 02:30,1001,debit,BetZone,Gambling,12000,TRY,Cyprus,online
-2026-04-04 18:20,1001,debit,Amazon,Shopping,1200,TRY,Turkey,online
+2026-04-01 14:15,1001,debit,Cafe Mocha,Food,180,TRY,Turkey,card
+2026-04-01 18:00,1001,debit,Pharmacy,Health,320,TRY,Turkey,card
+2026-04-02 09:00,1001,credit,Salary,Income,35000,TRY,Turkey,transfer
+2026-04-02 11:30,1001,debit,BookStore,Education,250,TRY,Turkey,card
+2026-04-02 15:45,1001,debit,Netflix,Entertainment,99,TRY,Turkey,online
+2026-04-03 01:15,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
+2026-04-03 01:20,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
+2026-04-03 01:25,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
+2026-04-03 12:00,1001,debit,Restaurant,Food,680,TRY,Turkey,card
+2026-04-03 23:50,1001,debit,BetZone,Gambling,12000,TRY,Cyprus,online
+2026-04-04 00:15,1001,debit,BetZone,Gambling,15000,TRY,Cyprus,online
+2026-04-04 00:45,1001,debit,BetZone,Gambling,8000,TRY,Cyprus,online
+2026-04-04 10:00,1001,debit,Amazon,Shopping,1200,TRY,Turkey,online
+2026-04-04 14:30,1001,debit,GasStation,Transport,850,TRY,Turkey,card
+2026-04-04 16:00,1001,debit,Trendyol,Shopping,3400,TRY,Turkey,online
+2026-04-05 02:00,1001,debit,UnknownATM,Withdrawal,10000,TRY,Nigeria,atm
+2026-04-05 02:05,1001,debit,UnknownATM,Withdrawal,10000,TRY,Nigeria,atm
+2026-04-05 02:10,1001,debit,UnknownATM,Withdrawal,10000,TRY,Nigeria,atm
 2026-04-05 08:10,1001,debit,GasStation,Transport,850,TRY,Turkey,card
 2026-04-05 15:40,1001,debit,Steam,Entertainment,45,TRY,USA,online
 2026-04-05 15:45,1001,debit,Steam,Entertainment,45,TRY,USA,online
 2026-04-05 15:50,1001,debit,Steam,Entertainment,45,TRY,USA,online
+2026-04-06 09:00,1002,credit,Salary,Income,28000,TRY,Turkey,transfer
+2026-04-06 10:30,1002,debit,Migros,Groceries,620,TRY,Turkey,card
+2026-04-06 14:00,1002,debit,Starbucks,Food,145,TRY,Turkey,card
+2026-04-06 17:00,1002,debit,Zara,Shopping,2800,TRY,Turkey,card
+2026-04-07 03:00,1002,debit,CasinoOnline,Gambling,20000,TRY,Malta,online
+2026-04-07 03:10,1002,debit,CasinoOnline,Gambling,20000,TRY,Malta,online
+2026-04-07 09:00,1002,debit,Pharmacy,Health,180,TRY,Turkey,card
+2026-04-07 12:30,1002,debit,Restaurant,Food,450,TRY,Turkey,card
+2026-04-07 14:00,1002,debit,Apple,Electronics,18000,TRY,USA,online
+2026-04-07 22:00,1002,debit,BitcoinExchange,Crypto,25000,TRY,Unknown,online
+2026-04-08 01:30,1002,debit,WireTransfer,Transfer,50000,TRY,Cayman Islands,transfer
+2026-04-08 08:00,1002,debit,Carrefour,Groceries,380,TRY,Turkey,card
+2026-04-08 10:00,1002,debit,PTT,Bills,450,TRY,Turkey,card
+2026-04-08 15:00,1002,debit,Spotify,Entertainment,59,TRY,Turkey,online
+2026-04-09 09:30,1003,credit,Salary,Income,42000,TRY,Turkey,transfer
+2026-04-09 10:00,1003,debit,SuperMarket,Groceries,900,TRY,Turkey,card
+2026-04-09 11:00,1003,debit,CarWash,Transport,150,TRY,Turkey,card
+2026-04-09 14:00,1003,debit,Restaurant,Food,320,TRY,Turkey,card
+2026-04-09 16:00,1003,debit,H&M,Shopping,1600,TRY,Turkey,card
+2026-04-09 20:00,1003,debit,Cinema,Entertainment,200,TRY,Turkey,card
+2026-04-10 00:30,1003,debit,PokerStars,Gambling,35000,TRY,Isle of Man,online
+2026-04-10 00:35,1003,debit,PokerStars,Gambling,35000,TRY,Isle of Man,online
+2026-04-10 08:00,1003,debit,GasStation,Transport,700,TRY,Turkey,card
+2026-04-10 10:00,1003,debit,Doctor,Health,1500,TRY,Turkey,card
+2026-04-10 14:00,1003,debit,Decathlon,Shopping,2200,TRY,Turkey,card
+2026-04-10 18:00,1003,debit,ATM,Withdrawal,5000,TRY,Turkey,atm
+2026-04-11 02:00,1003,debit,DarkWebVPN,Crypto,45000,TRY,Russia,online
+2026-04-11 02:05,1003,debit,CryptoMixer,Crypto,45000,TRY,Unknown,online
+2026-04-11 09:00,1003,debit,SuperMarket,Groceries,550,TRY,Turkey,card

@@ -1,0 +1,96 @@
+"""
+Centralized configuration and color utility functions for the Windows AI Agent.
+"""
+import os
+import hashlib
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
+
+# ─── Model & Paths ───────────────────────────────────────────────
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+LOG_DIR = "logs"
+DATA_DIR = "data"
+os.makedirs(LOG_DIR, exist_ok=True)
+os.makedirs(DATA_DIR, exist_ok=True)
+
+# ─── Security Constants ──────────────────────────────────────────
+# Default PIN '1234'
+PIN_HASH = os.getenv(
+    "PIN_HASH",
+    "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+)
+ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
+
+SAFE_COMMANDS = ['dir', 'tasklist', 'ipconfig', 'echo', 'python', 'systeminfo', 'hostname', 'whoami']
+
+SENSITIVE_TOOLS = [
+    'run_command', 'close_application',
+    'analyze_transactions', 'decrypt_report', 'encrypt_report'
+]
+ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report']
+ANALYST_TOOLS = ['analyze_transactions', 'encrypt_report']
+
+# ─── ReAct Settings ──────────────────────────────────────────────
+MAX_REACT_ITERATIONS = 10
+CONVERSATION_MEMORY_SIZE = 20  # keep last N messages across turns
+
+# ─── ANSI Color Codes ────────────────────────────────────────────
+# Works on Windows 10+ (VT100 support) and all modern terminals.
+
+class Colors:
+    RESET   = "\033[0m"
+    BOLD    = "\033[1m"
+    DIM     = "\033[2m"
+
+    # Foreground
+    RED     = "\033[91m"
+    GREEN   = "\033[92m"
+    YELLOW  = "\033[93m"
+    BLUE    = "\033[94m"
+    MAGENTA = "\033[95m"
+    CYAN    = "\033[96m"
+    WHITE   = "\033[97m"
+
+    # Backgrounds
+    BG_RED    = "\033[41m"
+    BG_GREEN  = "\033[42m"
+    BG_YELLOW = "\033[43m"
+    BG_BLUE   = "\033[44m"
+
+def _c(color: str, text: str) -> str:
+    return f"{color}{text}{Colors.RESET}"
+
+def print_success(msg: str):
+    print(_c(Colors.GREEN, f"  [✓] {msg}"))
+
+def print_error(msg: str):
+    print(_c(Colors.RED, f"  [✗] {msg}"))
+
+def print_warning(msg: str):
+    print(_c(Colors.YELLOW, f"  [!] {msg}"))
+
+def print_info(msg: str):
+    print(_c(Colors.CYAN, f"  [i] {msg}"))
+
+def print_agent(msg: str):
+    print(_c(Colors.MAGENTA, f"  🤖 {msg}"))
+
+def print_tool(tool_name: str, params: dict):
+    print(_c(Colors.BLUE, f"  [⚙] Tool invoked: ") + _c(Colors.BOLD, tool_name) + _c(Colors.DIM, f" {params}"))
+
+def print_security(msg: str):
+    print(_c(Colors.YELLOW + Colors.BOLD, f"  🔒 {msg}"))
+
+def print_banner():
+    banner = f"""
+{Colors.CYAN}{Colors.BOLD}╔══════════════════════════════════════════════════════════╗
+║           🏦  Windows AI Agent — FinTech Edition         ║
+║              Powered by Ollama  •  ReAct Loop            ║
+╚══════════════════════════════════════════════════════════╝{Colors.RESET}
+"""
+    print(banner)
+
+def print_divider():
+    print(f"{Colors.DIM}{'─' * 58}{Colors.RESET}")
