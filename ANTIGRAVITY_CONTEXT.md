@@ -1,7 +1,7 @@
 # Antigravity AI Assistant Context
 
 ## Proje Hakkında (About the Project)
-Bu proje, IBS4346 FinTech dersi kapsamında geliştirilen bir "Akıllı Windows Otomasyon Ajanı"dır.
+Bu proje, Dokuz Eylül Üniversitesi FinTech dersi kapsamında geliştirilen bir "Akıllı Windows Otomasyon Ajanı"dır.
 Projenin temel amacı, yerel bir LLM (Ollama) kullanarak doğal dildeki komutları yorumlamak ve Windows sistem görevlerini (süreç yönetimi, dosya işlemleri vb.) bir ReAct (Reasoning and Acting) döngüsü üzerinden yürütmektir.
 
 ## Teknoloji Yığını (Tech Stack)

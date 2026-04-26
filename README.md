@@ -1,6 +1,6 @@
 # Windows AI Agent — FinTech Edition 🏦
 
-An intelligent Windows automation agent built for the **IBS4346 FinTech** course. It uses a local LLM ([Ollama](https://ollama.com)) with a **ReAct (Reasoning + Acting)** loop to interpret natural language commands, interact with the Windows OS, and perform FinTech security operations.
+An intelligent Windows automation agent built for a **FinTech** course at Dokuz Eylül University. It uses a local LLM ([Ollama](https://ollama.com)) with a **ReAct (Reasoning + Acting)** loop to interpret natural language commands, interact with the Windows OS, and perform FinTech security operations.
 
 ## Architecture
 
@@ -169,4 +169,4 @@ pytest tests/ -v
 | Week 3 | FinTech security suite, fraud detection, dashboard | ✅ |
 
 ## License
-This project is developed as part of the IBS4346 FinTech course at Dokuz Eylül University.
+This project is developed as part of a FinTech course at Dokuz Eylül University.
