@@ -1,0 +1,12 @@
+date,account_id,transaction_type,merchant,category,amount,currency,country,channel
+2026-04-01 10:30,1001,debit,SuperMarket,Groceries,450,TRY,Turkey,card
+2026-04-02 14:15,1001,debit,Cafe Mocha,Food,180,TRY,Turkey,card
+2026-04-03 09:00,1001,credit,Salary,Income,35000,TRY,Turkey,transfer
+2026-04-03 23:45,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
+2026-04-04 00:15,1001,debit,CryptoX,Crypto,30000,TRY,Unknown,online
+2026-04-04 02:30,1001,debit,BetZone,Gambling,12000,TRY,Cyprus,online
+2026-04-04 18:20,1001,debit,Amazon,Shopping,1200,TRY,Turkey,online
+2026-04-05 08:10,1001,debit,GasStation,Transport,850,TRY,Turkey,card
+2026-04-05 15:40,1001,debit,Steam,Entertainment,45,TRY,USA,online
+2026-04-05 15:45,1001,debit,Steam,Entertainment,45,TRY,USA,online
+2026-04-05 15:50,1001,debit,Steam,Entertainment,45,TRY,USA,online

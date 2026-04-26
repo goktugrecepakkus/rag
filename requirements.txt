@@ -2,3 +2,5 @@ ollama==0.1.7
 psutil==5.9.8
 requests==2.31.0
 python-dotenv==1.0.1
+pandas>=2.0.0
+cryptography>=41.0.0
