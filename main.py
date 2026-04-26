@@ -1,5 +1,5 @@
 """
-Windows AI Agent — FinTech Edition
+Windows AI Agent - FinTech Edition
 CLI Entry Point with colored output and argument parsing.
 """
 import argparse
@@ -11,7 +11,7 @@ if sys.platform == "win32":
     os.system("")  # enables VT100 escape sequences on Windows 10+
 
 from config import (
-    Colors, OLLAMA_MODEL,
+    Colors, OLLAMA_MODEL, _safe_print,
     print_banner, print_divider, print_success, print_error,
     print_info, print_warning, print_agent,
 )
@@ -21,18 +21,18 @@ from agent.core import ask_agent, memory
 
 def login_prompt() -> str:
     """Interactive role selection."""
-    print(f"\n{Colors.CYAN}  Mevcut Roller:{Colors.RESET}")
-    print(f"    {Colors.GREEN}1{Colors.RESET} — 👁️  Viewer  (salt okunur)")
-    print(f"    {Colors.YELLOW}2{Colors.RESET} — 📊 Analyst (analiz + şifreleme)")
-    print(f"    {Colors.RED}3{Colors.RESET} — 🔑 Admin   (tam yetki)")
+    _safe_print(f"\n{Colors.CYAN}  Mevcut Roller:{Colors.RESET}")
+    _safe_print(f"    {Colors.GREEN}1{Colors.RESET} - Viewer  (salt okunur)")
+    _safe_print(f"    {Colors.YELLOW}2{Colors.RESET} - Analyst (analiz + sifreleme)")
+    _safe_print(f"    {Colors.RED}3{Colors.RESET} - Admin   (tam yetki)")
     print()
 
     role_map = {'1': 'viewer', '2': 'analyst', '3': 'admin'}
     while True:
-        choice = input(f"  Rolünüzü seçin (1/2/3): ").strip()
+        choice = input(f"  Rolunuzu secin (1/2/3): ").strip()
         if choice in role_map:
             return role_map[choice]
-        print_error("Geçersiz seçim. Lütfen 1, 2 veya 3 girin.")
+        print_error("Gecersiz secim. Lutfen 1, 2 veya 3 girin.")
 
 
 def main():
@@ -56,7 +56,7 @@ Examples:
     )
     parser.add_argument(
         '--version', action='version',
-        version='Windows AI Agent v3.0 — FinTech Edition'
+        version='Windows AI Agent v3.0 - FinTech Edition'
     )
 
     args = parser.parse_args()
@@ -67,25 +67,25 @@ Examples:
     # Role
     if args.role:
         set_role(args.role)
-        print_success(f"Rol ayarlandı: {args.role.upper()}")
+        print_success(f"Rol ayarlandi: {args.role.upper()}")
     else:
         role = login_prompt()
         set_role(role)
 
-    role_emoji = {'viewer': '👁️', 'analyst': '📊', 'admin': '🔑'}
+    role_labels = {'viewer': '[Viewer]', 'analyst': '[Analyst]', 'admin': '[Admin]'}
     current_role = get_role()
     print()
-    print_success(f"Hoş geldiniz! Rol: {role_emoji.get(current_role, '')} {current_role.upper()}")
+    print_success(f"Hos geldiniz! Rol: {role_labels.get(current_role, '')} {current_role.upper()}")
     print_info(f"Model: {OLLAMA_MODEL}")
     print_divider()
-    print(f"  {Colors.DIM}Çıkmak için 'exit' veya 'quit' yazın.{Colors.RESET}")
-    print(f"  {Colors.DIM}Hafızayı temizlemek için 'clear' yazın.{Colors.RESET}")
+    _safe_print(f"  {Colors.DIM}Cikmak icin 'exit' veya 'quit' yazin.{Colors.RESET}")
+    _safe_print(f"  {Colors.DIM}Hafizayi temizlemek icin 'clear' yazin.{Colors.RESET}")
     print()
 
     # Main loop
     while True:
         try:
-            user_input = input(f"  {Colors.GREEN}{Colors.BOLD}You ▸ {Colors.RESET}")
+            user_input = input(f"  {Colors.GREEN}{Colors.BOLD}You > {Colors.RESET}")
 
             if not user_input.strip():
                 continue
@@ -93,33 +93,33 @@ Examples:
             cmd = user_input.strip().lower()
             if cmd in ['exit', 'quit', 'q']:
                 print()
-                print_agent("Güle güle! 👋")
+                print_agent("Gule gule!")
                 break
             elif cmd == 'clear':
                 memory.clear()
-                print_success("Sohbet hafızası temizlendi.")
+                print_success("Sohbet hafizasi temizlendi.")
                 continue
             elif cmd == 'help':
-                print_info("Kullanılabilir komutlar:")
-                print(f"    {Colors.CYAN}exit/quit{Colors.RESET}  — Çıkış")
-                print(f"    {Colors.CYAN}clear{Colors.RESET}     — Sohbet hafızasını temizle")
-                print(f"    {Colors.CYAN}help{Colors.RESET}      — Bu yardım mesajı")
+                print_info("Kullanilabilir komutlar:")
+                _safe_print(f"    {Colors.CYAN}exit/quit{Colors.RESET}  - Cikis")
+                _safe_print(f"    {Colors.CYAN}clear{Colors.RESET}     - Sohbet hafizasini temizle")
+                _safe_print(f"    {Colors.CYAN}help{Colors.RESET}      - Bu yardim mesaji")
                 print()
                 continue
 
             print()
-            print_agent("Düşünüyorum...")
+            print_agent("Dusunuyorum...")
             print()
             final_reply = ask_agent(user_input)
             print()
             print_divider()
-            print(f"  {Colors.MAGENTA}{Colors.BOLD}Agent ▸{Colors.RESET} {final_reply}")
+            _safe_print(f"  {Colors.MAGENTA}{Colors.BOLD}Agent >{Colors.RESET} {final_reply}")
             print_divider()
             print()
 
         except KeyboardInterrupt:
             print()
-            print_agent("Güle güle! 👋")
+            print_agent("Gule gule!")
             break
         except Exception as e:
             print_error(f"Beklenmeyen hata: {e}")

@@ -8,14 +8,14 @@ from dotenv import load_dotenv
 # Load environment variables
 load_dotenv()
 
-# ─── Model & Paths ───────────────────────────────────────────────
+# ─── Model & Paths ───
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 LOG_DIR = "logs"
 DATA_DIR = "data"
 os.makedirs(LOG_DIR, exist_ok=True)
 os.makedirs(DATA_DIR, exist_ok=True)
 
-# ─── Security Constants ──────────────────────────────────────────
+# ─── Security Constants ───
 # Default PIN '1234'
 PIN_HASH = os.getenv(
     "PIN_HASH",
@@ -32,11 +32,11 @@ SENSITIVE_TOOLS = [
 ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report']
 ANALYST_TOOLS = ['analyze_transactions', 'encrypt_report']
 
-# ─── ReAct Settings ──────────────────────────────────────────────
+# ─── ReAct Settings ───
 MAX_REACT_ITERATIONS = 10
 CONVERSATION_MEMORY_SIZE = 20  # keep last N messages across turns
 
-# ─── ANSI Color Codes ────────────────────────────────────────────
+# ─── ANSI Color Codes ───
 # Works on Windows 10+ (VT100 support) and all modern terminals.
 
 class Colors:
@@ -62,35 +62,42 @@ class Colors:
 def _c(color: str, text: str) -> str:
     return f"{color}{text}{Colors.RESET}"
 
+def _safe_print(text: str):
+    """Print with fallback for Windows cp1254 encoding."""
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        print(text.encode('ascii', errors='replace').decode('ascii'))
+
 def print_success(msg: str):
-    print(_c(Colors.GREEN, f"  [✓] {msg}"))
+    _safe_print(_c(Colors.GREEN, f"  [+] {msg}"))
 
 def print_error(msg: str):
-    print(_c(Colors.RED, f"  [✗] {msg}"))
+    _safe_print(_c(Colors.RED, f"  [-] {msg}"))
 
 def print_warning(msg: str):
-    print(_c(Colors.YELLOW, f"  [!] {msg}"))
+    _safe_print(_c(Colors.YELLOW, f"  [!] {msg}"))
 
 def print_info(msg: str):
-    print(_c(Colors.CYAN, f"  [i] {msg}"))
+    _safe_print(_c(Colors.CYAN, f"  [i] {msg}"))
 
 def print_agent(msg: str):
-    print(_c(Colors.MAGENTA, f"  🤖 {msg}"))
+    _safe_print(_c(Colors.MAGENTA, f"  [Agent] {msg}"))
 
 def print_tool(tool_name: str, params: dict):
-    print(_c(Colors.BLUE, f"  [⚙] Tool invoked: ") + _c(Colors.BOLD, tool_name) + _c(Colors.DIM, f" {params}"))
+    _safe_print(_c(Colors.BLUE, f"  [*] Tool invoked: ") + _c(Colors.BOLD, tool_name) + _c(Colors.DIM, f" {params}"))
 
 def print_security(msg: str):
-    print(_c(Colors.YELLOW + Colors.BOLD, f"  🔒 {msg}"))
+    _safe_print(_c(Colors.YELLOW + Colors.BOLD, f"  [SECURITY] {msg}"))
 
 def print_banner():
     banner = f"""
-{Colors.CYAN}{Colors.BOLD}╔══════════════════════════════════════════════════════════╗
-║           🏦  Windows AI Agent — FinTech Edition         ║
-║              Powered by Ollama  •  ReAct Loop            ║
-╚══════════════════════════════════════════════════════════╝{Colors.RESET}
+{Colors.CYAN}{Colors.BOLD}+----------------------------------------------------------+
+|           Windows AI Agent - FinTech Edition              |
+|              Powered by Ollama  -  ReAct Loop             |
++----------------------------------------------------------+{Colors.RESET}
 """
-    print(banner)
+    _safe_print(banner)
 
 def print_divider():
-    print(f"{Colors.DIM}{'─' * 58}{Colors.RESET}")
+    _safe_print(f"{Colors.DIM}{'-' * 58}{Colors.RESET}")
