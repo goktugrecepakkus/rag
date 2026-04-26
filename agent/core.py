@@ -92,6 +92,7 @@ CRITICAL RULES:
 5. The default sample data is located at the relative path: data/sample_transactions.csv
 6. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' or 'run_command' for transaction analysis. NEVER run 'python' on a .csv file.
 7. Use relative paths exactly as provided. NEVER invent absolute paths like C:/Users/...
+8. When you receive an Observation from a tool (like a fraud report or system info), you MUST include the important details from that Observation in your final reply to the user. Do not hide the results.
 """
 
 
