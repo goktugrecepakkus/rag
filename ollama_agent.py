@@ -49,8 +49,9 @@ def open_application(name: str) -> str:
     """Launch an application."""
     try:
         logging.info(f"Opening application: {name}")
-        # Use shell=True for windows built-in paths (like notepad, calc)
-        subprocess.Popen(name, shell=True)
+        # Use Windows 'start' command to resolve apps like Excel automatically
+        cmd = f"start {name}" if not name.startswith("start") else name
+        subprocess.Popen(cmd, shell=True)
         return f"Application '{name}' launched successfully."
     except Exception as e:
         return f"Error launching {name}: {e}"
@@ -209,6 +210,7 @@ CRITICAL RULES:
   "params": {{}}
 }}
 3. If you have finished the task or just want to chat, reply naturally WITHOUT any JSON brackets.
+4. When opening applications (Excel, Notepad, etc.), just use their simple short names (e.g., 'excel', 'notepad', 'calc').
 """
 
     messages = [
