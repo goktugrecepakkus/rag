@@ -90,7 +90,7 @@ CRITICAL RULES:
 3. If you have finished the task or just want to chat, reply naturally WITHOUT any JSON brackets.
 4. If a tool fails due to permissions or errors, explain it to the user.
 5. The default sample data is located at the relative path: data/sample_transactions.csv
-6. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' for transaction analysis.
+6. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' or 'run_command' for transaction analysis. NEVER run 'python' on a .csv file.
 7. Use relative paths exactly as provided. NEVER invent absolute paths like C:/Users/...
 """
 
