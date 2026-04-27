@@ -92,7 +92,14 @@ CRITICAL RULES:
 5. The default sample data is located at the relative path: data/sample_transactions.csv
 6. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' or 'run_command' for transaction analysis. NEVER run 'python' on a .csv file.
 7. Use relative paths exactly as provided. NEVER invent absolute paths like C:/Users/...
-8. When you receive an Observation from a tool (like a fraud report or system info), you MUST include the important details from that Observation in your final reply to the user. Do not hide the results.
+
+EXCEL RULES:
+8. To create Excel files, ALWAYS use 'excel_create_workbook' first, then write data with 'excel_write_range' or 'excel_write_cell'.
+9. Files are saved to Desktop by default. Just use a filename like 'rapor.xlsx'.
+10. After writing data, use 'excel_auto_width' to auto-fit columns, then 'excel_open_file' to open it for the user.
+11. For formulas use Excel syntax: =SUM(A1:A10), =VLOOKUP(...), =AVERAGE(...) etc.
+12. For charts, first write data, then use 'excel_create_chart' with the data range.
+13. When you receive an Observation from a tool, you MUST include the important details in your final reply.
 """
 
 
