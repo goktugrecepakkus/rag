@@ -110,11 +110,13 @@ EXCEL RULES:
         prompt += """
 FINTECH RULES:
 8. For transactions: use 'analyze_transactions'. NEVER use read_file or run_command.
-9. For MT5 trading:
-   - Always call execute_trade_gui directly. It uses the MT5 Python API.
-   - If it returns "MT5'e baglanılamadı", THEN call open_application("MetaTrader 5") first, wait, then retry execute_trade_gui.
-   - For open positions: use get_open_positions.
-   - To close: use close_position with the ticket number.
+9. For MT5 trading — read error codes carefully:
+   - ALWAYS try execute_trade_gui first. Do NOT open MT5 before trying.
+   - If result starts with BAGLANTI_HATASI: THEN call open_application("MetaTrader 5"), then retry execute_trade_gui ONCE.
+   - If result starts with OTOTRADING_KAPALI: tell the user in Turkish to enable AutoTrading in MT5 toolbar. Do NOT retry.
+   - If result starts with ISLEM_BASARILI: report success in Turkish. Done.
+   - If result starts with ISLEM_REDDEDILDI or EMIR_HATASI: report the error in Turkish. Do NOT call open_application.
+   - get_open_positions: list open trades. close_position: close by ticket.
 """
     elif agent_name == "GUI":
         prompt += """

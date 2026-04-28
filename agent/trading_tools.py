@@ -33,13 +33,22 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
     # Connect to running MT5 terminal
     if not mt5.initialize():
         err = mt5.last_error()
-        return f"Error: MT5'e baglanılamadı. Terminal açık ve oturum açık olmalı. Hata: {err}"
+        return f"BAGLANTI_HATASI: MT5 terminal açık değil veya oturum kapalı. Hata: {err}"
 
     try:
+        # Check AutoTrading is enabled
+        term = mt5.terminal_info()
+        if term is not None and not term.trade_allowed:
+            mt5.shutdown()
+            return (
+                "OTOTRADING_KAPALI: MT5 araç çubuğundaki robot/AutoTrading butonuna "
+                "tıklayarak aktif edin, ardından tekrar deneyin."
+            )
+
         # Make sure symbol is in Market Watch
         if mt5.symbol_info(symbol) is None:
             mt5.shutdown()
-            return f"Error: '{symbol}' sembolü MT5'te bulunamadı."
+            return f"SEMBOL_HATASI: '{symbol}' MT5'te bulunamadı."
 
         if not mt5.symbol_info(symbol).visible:
             mt5.symbol_select(symbol, True)
@@ -49,7 +58,7 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         tick = mt5.symbol_info_tick(symbol)
         if tick is None:
             mt5.shutdown()
-            return f"Error: '{symbol}' için fiyat alınamadı."
+            return f"FIYAT_HATASI: '{symbol}' için fiyat alınamadı."
 
         order_type = mt5.ORDER_TYPE_BUY if action == 'buy' else mt5.ORDER_TYPE_SELL
         price      = tick.ask               if action == 'buy' else tick.bid
@@ -71,15 +80,15 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         mt5.shutdown()
 
         if result is None:
-            return f"Error: Emir gönderilemedi. Son hata: {mt5.last_error()}"
+            return f"EMIR_HATASI: Emir gönderilemedi. Son hata: {mt5.last_error()}"
 
         if result.retcode == mt5.TRADE_RETCODE_DONE:
             return (
-                f"İşlem başarılı: {action.upper()} {vol} lot {symbol} "
+                f"ISLEM_BASARILI: {action.upper()} {vol} lot {symbol} "
                 f"@ {price:.5f}. Emir #{result.order}"
             )
 
-        return f"İşlem reddedildi: retcode={result.retcode}, açıklama={result.comment}"
+        return f"ISLEM_REDDEDILDI: retcode={result.retcode}, aciklama={result.comment}"
 
     except Exception as e:
         mt5.shutdown()
