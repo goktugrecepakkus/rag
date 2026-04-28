@@ -7,7 +7,7 @@ import os
 import ollama
 
 from config import (
-    OLLAMA_MODEL, LOG_DIR, MAX_REACT_ITERATIONS,
+    OLLAMA_MODEL, AGENT_MODELS, LOG_DIR, MAX_REACT_ITERATIONS,
     CONVERSATION_MEMORY_SIZE,
     print_tool, print_info, print_error, print_warning,
 )
@@ -132,8 +132,9 @@ def ask_agent(user_input: str) -> str:
     """
     # 1. Orchestrate: Determine which agent should handle this
     agent_name = determine_agent(user_input)
-    print_info(f"Orchestrator routed task to: {agent_name} Agent")
-    
+    agent_model = AGENT_MODELS.get(agent_name, OLLAMA_MODEL)
+    print_info(f"Orchestrator routed task to: {agent_name} Agent [{agent_model}]")
+
     # Build messages: system prompt + memory + new user input
     messages = [{"role": "system", "content": build_system_prompt(agent_name)}]
     messages.extend(memory.get_messages())
@@ -143,9 +144,9 @@ def ask_agent(user_input: str) -> str:
     memory.add("user", user_input)
 
     for i in range(MAX_REACT_ITERATIONS):
-        logging.info(f"ReAct Iteration {i + 1} (Agent: {agent_name})")
+        logging.info(f"ReAct Iteration {i + 1} (Agent: {agent_name}, Model: {agent_model})")
 
-        reply = ask_ollama(messages)
+        reply = ask_ollama(messages, model=agent_model)
         logging.info(f"LLM Reply:\n{reply}")
 
         if reply.startswith("LLM'e ulaşılamadı"):

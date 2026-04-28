@@ -9,11 +9,24 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ─── Model & Paths ───
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")  # fallback default
+
+# Per-agent model routing — each agent can use a different local Ollama model
+AGENT_MODELS = {
+    "ORCHESTRATOR": os.getenv("MODEL_ORCHESTRATOR", "llama3.2:3b"),
+    "SYSTEM":       os.getenv("MODEL_SYSTEM",       "llama3.2:3b"),
+    "FILE":         os.getenv("MODEL_FILE",         "llama3.2:3b"),
+    "GUI":          os.getenv("MODEL_GUI",          OLLAMA_MODEL),
+    "FINTECH":      os.getenv("MODEL_FINTECH",      OLLAMA_MODEL),
+    "EXCEL":        os.getenv("MODEL_EXCEL",        OLLAMA_MODEL),
+    "GENERAL":      os.getenv("MODEL_GENERAL",      "llama3.2:3b"),
+}
 GUI_FAILSAFE = os.getenv("GUI_FAILSAFE", "true").lower() in ("true", "1", "yes")
 
 LOG_DIR = "logs"
 DATA_DIR = "data"
+DESKTOP_PATH = os.path.join(os.path.expanduser("~"), "Desktop")
+
 os.makedirs(LOG_DIR, exist_ok=True)
 os.makedirs(DATA_DIR, exist_ok=True)
 

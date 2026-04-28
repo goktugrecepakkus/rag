@@ -3,6 +3,7 @@ Multi-Agent Orchestrator.
 Analyzes user intent and routes to the appropriate sub-agent system prompt and tool schema.
 """
 from agent.llm_providers import ask_ollama
+from config import AGENT_MODELS
 import logging
 
 # Define which tools belong to which agent
@@ -53,8 +54,9 @@ Respond ONLY with the category name (e.g., FINTECH, GUI). No other text.
         {"role": "user", "content": f"User request: {user_input}"}
     ]
     
-    response = ask_ollama(messages).strip().upper()
-    logging.info(f"Orchestrator routed request to: {response}")
+    orchestrator_model = AGENT_MODELS["ORCHESTRATOR"]
+    response = ask_ollama(messages, model=orchestrator_model).strip().upper()
+    logging.info(f"Orchestrator ({orchestrator_model}) routed request to: {response}")
     
     # Validation
     valid_agents = list(AGENT_TOOLS.keys()) + ["GENERAL"]
