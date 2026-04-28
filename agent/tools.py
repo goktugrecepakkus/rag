@@ -75,12 +75,12 @@ def open_application(name: str) -> str:
             # MT5 is not in PATH — do the Start Menu keyboard fallback automatically
             import time
             keyboard_hotkey('win')
-            time.sleep(1.0)
+            time.sleep(1.2)
             keyboard_type('MetaTrader 5')
-            time.sleep(0.7)
+            time.sleep(0.8)
             keyboard_press('enter')
-            time.sleep(4)  # Wait for MT5 to start
-            return "MetaTrader 5 Start Menu üzerinden açıldı, 4 saniye beklendi."
+            time.sleep(10)  # MT5 needs ~10s to fully load its main window
+            return "MetaTrader 5 Start Menu üzerinden açıldı, 10 saniye beklendi."
             
         cmd = f"start {name}" if not name.startswith("start") else name
         subprocess.Popen(cmd, shell=True)

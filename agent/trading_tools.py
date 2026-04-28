@@ -18,10 +18,15 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         return "Error: Action must be 'buy' or 'sell'."
 
     try:
-        # Focus MT5 - fail fast if window not found
-        focus_res = focus_window("MetaTrader 5")
+        # Focus MT5 - retry up to 3 times in case window is still loading
+        focus_res = "No window found"
+        for attempt in range(3):
+            focus_res = focus_window("MetaTrader 5")
+            if "Error" not in focus_res and "No window found" not in focus_res:
+                break
+            time.sleep(3)  # Wait and retry
         if "Error" in focus_res or "No window found" in focus_res:
-            return f"Error: MT5 penceresi bulunamadı. Önce MetaTrader 5'i açın. Detay: {focus_res}"
+            return f"Error: MT5 penceresi bulunamadi (3 deneme). Detay: {focus_res}"
 
         time.sleep(1)
 

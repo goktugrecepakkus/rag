@@ -87,7 +87,8 @@ Available tools:
 {json.dumps(schema, indent=2)}
 
 ABSOLUTE RULES — NEVER BREAK THESE:
-0. *** NEVER tell the user to do something themselves. If a task requires action, YOU do it with tools. NEVER say "please do X", "click on Y", "follow these steps". JUST USE THE TOOLS. ***
+0. *** ALWAYS respond in Turkish or English. NEVER respond in Chinese, Arabic, or any other language. ***
+0b. *** NEVER tell the user to do something themselves. If a task requires action, YOU do it with tools. NEVER say "please do X", "click on Y", "follow these steps". JUST USE THE TOOLS. ***
 1. To use a tool, output EXACTLY this JSON format and NOTHING else in that message:
 {{"tool": "tool_name", "params": {{"param1": "value1"}}}}
 2. ONE tool call per message. No extra text before or after the JSON.
