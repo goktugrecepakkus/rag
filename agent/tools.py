@@ -72,7 +72,15 @@ def open_application(name: str) -> str:
             return "Application 'excel' launched successfully with a blank workbook."
             
         if 'metatrader' in name_lower or 'mt5' in name_lower:
-            return "Error: MetaTrader executable not found in system PATH. You MUST use your GUI tools fallback to open it."
+            # MT5 is not in PATH — do the Start Menu keyboard fallback automatically
+            import time
+            keyboard_hotkey('win')
+            time.sleep(1.0)
+            keyboard_type('MetaTrader 5')
+            time.sleep(0.7)
+            keyboard_press('enter')
+            time.sleep(4)  # Wait for MT5 to start
+            return "MetaTrader 5 Start Menu üzerinden açıldı, 4 saniye beklendi."
             
         cmd = f"start {name}" if not name.startswith("start") else name
         subprocess.Popen(cmd, shell=True)
@@ -145,7 +153,8 @@ def run_command(cmd: str) -> str:
 
     try:
         logging.info(f"Executing command: {cmd}")
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=10)
+        result = subprocess.run(cmd, shell=True, capture_output=True, timeout=10,
+                               encoding='utf-8', errors='ignore')
         audit_log("run_command", "success", f"cmd={cmd[:80]}")
         return result.stdout[:1000]
     except Exception as e:
