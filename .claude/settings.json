@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd '/c/Users/goktu/.gemini/antigravity/scratch/windows-ai-agent' && STATUS=$(git status --porcelain 2>/dev/null) && if [ -n \"$STATUS\" ]; then CHANGED=$(git status --short | awk '{print $2}' | head -5 | tr '\\n' ' '); git add -A && git commit -m \"auto: ${CHANGED}\" && git push origin main; fi 2>/dev/null || true",
+            "statusMessage": "Pushing to GitHub..."
+          }
+        ]
+      }
+    ]
+  }
+}
