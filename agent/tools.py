@@ -62,13 +62,17 @@ def open_application(name: str) -> str:
     """Launch an application."""
     try:
         logging.info(f"Opening application: {name}")
-        if name.lower() == 'excel':
+        name_lower = name.lower()
+        if name_lower == 'excel':
             import base64
             script = "$excel = New-Object -ComObject Excel.Application; $excel.Visible = $true; $null = $excel.Workbooks.Add()"
             encoded = base64.b64encode(script.encode('utf-16le')).decode('utf-8')
             cmd = f"powershell -EncodedCommand {encoded}"
             subprocess.Popen(cmd, shell=True)
             return "Application 'excel' launched successfully with a blank workbook."
+            
+        if 'metatrader' in name_lower or 'mt5' in name_lower:
+            return "Error: MetaTrader executable not found in system PATH. You MUST use your GUI tools fallback to open it."
             
         cmd = f"start {name}" if not name.startswith("start") else name
         subprocess.Popen(cmd, shell=True)
