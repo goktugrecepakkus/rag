@@ -63,6 +63,15 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         order_type = mt5.ORDER_TYPE_BUY if action == 'buy' else mt5.ORDER_TYPE_SELL
         price      = tick.ask               if action == 'buy' else tick.bid
 
+        # Detect supported filling mode (broker-specific)
+        filling_mode = mt5.symbol_info(symbol).filling_mode
+        if filling_mode & 1:        # FOK supported
+            type_filling = mt5.ORDER_FILLING_FOK
+        elif filling_mode & 2:      # IOC supported
+            type_filling = mt5.ORDER_FILLING_IOC
+        else:                       # Return (most permissive)
+            type_filling = mt5.ORDER_FILLING_RETURN
+
         request = {
             "action":      mt5.TRADE_ACTION_DEAL,
             "symbol":      symbol,
@@ -73,7 +82,7 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
             "magic":       234000,
             "comment":     "Windows AI Agent",
             "type_time":   mt5.ORDER_TIME_GTC,
-            "type_filling": mt5.ORDER_FILLING_IOC,
+            "type_filling": type_filling,
         }
 
         result = mt5.order_send(request)
