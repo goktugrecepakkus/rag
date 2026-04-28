@@ -23,7 +23,7 @@ from agent.gui_tools import (
     find_window, focus_window, take_screenshot, get_screen_size
 )
 from agent.crypto_tools import get_crypto_price, get_crypto_portfolio_value
-from agent.trading_tools import execute_trade_gui
+from agent.trading_tools import execute_trade_gui, get_open_positions, close_position
 
 
 # ─── System Tools ─────────────────────────────────────────────────
@@ -214,6 +214,8 @@ TOOLS = {
     "get_crypto_price": get_crypto_price,
     "get_crypto_portfolio_value": get_crypto_portfolio_value,
     "execute_trade_gui": execute_trade_gui,
+    "get_open_positions": get_open_positions,
+    "close_position": close_position,
 }
 
 TOOL_SCHEMA = [
@@ -310,5 +312,7 @@ TOOL_SCHEMA = [
     # ─── Crypto & Trading Schema ───────────────────────────────
     {"name": "get_crypto_price", "description": "Get live price of a crypto symbol (e.g. BTCUSDT).", "params": {"symbol": "string"}},
     {"name": "get_crypto_portfolio_value", "description": "Calculate total value of a JSON portfolio.", "params": {"portfolio_json": "string"}},
-    {"name": "execute_trade_gui", "description": "Execute a trade macro in MT5 (buy/sell).", "params": {"symbol": "string", "action": "string", "volume": "string"}},
+    {"name": "execute_trade_gui", "description": "Execute a market order in MT5 via Python API. MT5 must be open and logged in.", "params": {"symbol": "string", "action": "string (buy or sell)", "volume": "string (e.g. 0.01)"}},
+    {"name": "get_open_positions", "description": "List all currently open MT5 positions with ticket, symbol, volume, profit.", "params": {}},
+    {"name": "close_position", "description": "Close an open MT5 position by ticket number.", "params": {"ticket": "string"}},
 ]

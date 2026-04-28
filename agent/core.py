@@ -110,10 +110,11 @@ EXCEL RULES:
         prompt += """
 FINTECH RULES:
 8. For transactions: use 'analyze_transactions'. NEVER use read_file or run_command.
-9. For MT5 trading — EXACTLY 2 STEPS, NO EXCEPTIONS:
-   STEP 1: {"tool": "open_application", "params": {"name": "MetaTrader 5"}}
-   STEP 2: {"tool": "execute_trade_gui", "params": {"symbol": "EURUSD", "action": "buy", "volume": "0.01"}}
-   open_application handles Start Menu automatically. Do NOT add keyboard steps. Do NOT explain. Just call those 2 tools.
+9. For MT5 trading:
+   - Always call execute_trade_gui directly. It uses the MT5 Python API.
+   - If it returns "MT5'e baglanılamadı", THEN call open_application("MetaTrader 5") first, wait, then retry execute_trade_gui.
+   - For open positions: use get_open_positions.
+   - To close: use close_position with the ticket number.
 """
     elif agent_name == "GUI":
         prompt += """
