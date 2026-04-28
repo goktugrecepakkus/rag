@@ -312,7 +312,7 @@ TOOL_SCHEMA = [
     # ─── Crypto & Trading Schema ───────────────────────────────
     {"name": "get_crypto_price", "description": "Get live price of a crypto symbol (e.g. BTCUSDT).", "params": {"symbol": "string"}},
     {"name": "get_crypto_portfolio_value", "description": "Calculate total value of a JSON portfolio.", "params": {"portfolio_json": "string"}},
-    {"name": "execute_trade_gui", "description": "Execute a market order in MT5 via Python API. MT5 must be open and logged in.", "params": {"symbol": "string", "action": "string (buy or sell)", "volume": "string (e.g. 0.01)"}},
+    {"name": "execute_trade_gui", "description": "Execute a market order in MT5 via Python API. volume is lot size; amount is cash/notional amount such as 100 EUR.", "params": {"symbol": "string", "action": "string (buy or sell)", "volume": "string lot size, only when user explicitly says lot", "amount": "string optional cash/notional amount, e.g. 100"}},
     {"name": "get_open_positions", "description": "List all currently open MT5 positions with ticket, symbol, volume, profit.", "params": {}},
     {"name": "close_position", "description": "Close an open MT5 position by ticket number.", "params": {"ticket": "string"}},
 ]

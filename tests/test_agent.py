@@ -12,7 +12,8 @@ import pandas as pd
 # Ensure project root is on the path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from agent.core import parse_action
+from agent.core import parse_action, _extract_trade_amount, _normalize_trade_params_from_user
+from agent.trading_tools import _amount_to_lots
 from agent.fraud import (
     analyze_transactions,
     _rule_high_amount, _rule_risky_category,
@@ -50,6 +51,31 @@ class TestParseAction:
         text = '{"tool": "broken'
         result = parse_action(text)
         assert result is None
+
+
+class TestTradeAmountParsing:
+
+    def test_extract_euroluk_amount(self):
+        assert _extract_trade_amount("EURUSD 100 euroluk al") == "100"
+
+    def test_normalize_trade_params_overrides_model_volume(self):
+        params = {"symbol": "EURUSD", "action": "buy", "volume": "0.1"}
+        normalized = _normalize_trade_params_from_user(
+            "execute_trade_gui", params, "100 euro al"
+        )
+        assert normalized["amount"] == "100"
+        assert normalized["volume"] == "0.1"
+
+    def test_amount_to_lots_rounds_to_broker_minimum(self):
+        class SymbolInfo:
+            trade_contract_size = 100000
+            volume_min = 0.01
+            volume_max = 100
+            volume_step = 0.01
+
+        volume, warning = _amount_to_lots(100, SymbolInfo())
+        assert volume == 0.01
+        assert "minimum" in warning.lower()
 
 
 # ═══════════════════════════════════════════════════════════════

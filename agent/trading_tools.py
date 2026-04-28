@@ -5,6 +5,7 @@ MT5 terminal must be running and logged in.
 """
 import time
 import logging
+import math
 
 try:
     import MetaTrader5 as mt5
@@ -13,10 +14,40 @@ except ImportError:
     MT5_AVAILABLE = False
 
 
-def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
+def _round_volume_to_step(volume: float, volume_min: float, volume_max: float, volume_step: float) -> tuple[float, str | None]:
+    """Round MT5 volume down to the broker step without exceeding the requested amount."""
+    if volume_step <= 0:
+        volume_step = 0.01
+
+    if volume < volume_min:
+        return volume_min, (
+            f"UYARI: Istenen tutar broker minimumunun altinda. "
+            f"Minimum {volume_min:g} lot kullanildi."
+        )
+
+    stepped = math.floor((volume + 1e-12) / volume_step) * volume_step
+    stepped = max(volume_min, min(volume_max, stepped))
+    precision = max(0, min(8, len(f"{volume_step:.8f}".rstrip("0").split(".")[-1])))
+    return round(stepped, precision), None
+
+
+def _amount_to_lots(amount: float, symbol_info) -> tuple[float, str | None]:
+    contract_size = float(getattr(symbol_info, "trade_contract_size", 0) or 0)
+    if contract_size <= 0:
+        raise ValueError("symbol contract size alinamadi")
+
+    raw_volume = amount / contract_size
+    volume_min = float(getattr(symbol_info, "volume_min", 0.01) or 0.01)
+    volume_max = float(getattr(symbol_info, "volume_max", 100.0) or 100.0)
+    volume_step = float(getattr(symbol_info, "volume_step", 0.01) or 0.01)
+    return _round_volume_to_step(raw_volume, volume_min, volume_max, volume_step)
+
+
+def execute_trade_gui(symbol: str, action: str, volume: str = "", amount: str = "") -> str:
     """
     Execute a market order in MetaTrader 5 via the official Python API.
     MT5 must be open and logged in. action = 'buy' or 'sell'.
+    volume is lot size. amount is notional/base-currency amount, converted to lots.
     """
     if not MT5_AVAILABLE:
         return "Error: MetaTrader5 paketi kurulu degil. 'pip install MetaTrader5' calistirin."
@@ -25,10 +56,19 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
     if action not in ['buy', 'sell']:
         return "Error: action 'buy' veya 'sell' olmali."
 
-    try:
-        vol = float(volume)
-    except ValueError:
-        return f"Error: volume gecersiz: '{volume}'"
+    amount_value = None
+    if amount not in (None, ""):
+        try:
+            amount_value = float(str(amount).replace(",", "."))
+        except ValueError:
+            return f"Error: amount gecersiz: '{amount}'"
+
+    vol = None
+    if amount_value is None:
+        try:
+            vol = float(str(volume).replace(",", "."))
+        except ValueError:
+            return f"Error: volume gecersiz: '{volume}'"
 
     # Connect to running MT5 terminal
     if not mt5.initialize():
@@ -46,13 +86,23 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
             )
 
         # Make sure symbol is in Market Watch
-        if mt5.symbol_info(symbol) is None:
+        symbol_info = mt5.symbol_info(symbol)
+        if symbol_info is None:
             mt5.shutdown()
             return f"SEMBOL_HATASI: '{symbol}' MT5'te bulunamadı."
 
-        if not mt5.symbol_info(symbol).visible:
+        if not symbol_info.visible:
             mt5.symbol_select(symbol, True)
             time.sleep(0.5)
+            symbol_info = mt5.symbol_info(symbol)
+
+        amount_note = None
+        if amount_value is not None:
+            try:
+                vol, amount_note = _amount_to_lots(amount_value, symbol_info)
+            except ValueError as e:
+                mt5.shutdown()
+                return f"LOT_HESAP_HATASI: {e}"
 
         # Get current bid/ask
         tick = mt5.symbol_info_tick(symbol)
@@ -64,7 +114,7 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         price      = tick.ask               if action == 'buy' else tick.bid
 
         # Detect supported filling mode (broker-specific)
-        filling_mode = mt5.symbol_info(symbol).filling_mode
+        filling_mode = symbol_info.filling_mode
         if filling_mode & 1:        # FOK supported
             type_filling = mt5.ORDER_FILLING_FOK
         elif filling_mode & 2:      # IOC supported
@@ -92,9 +142,11 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
             return f"EMIR_HATASI: Emir gönderilemedi. Son hata: {mt5.last_error()}"
 
         if result.retcode == mt5.TRADE_RETCODE_DONE:
+            note = f" ({amount_value:g} tutardan hesaplandi)" if amount_value is not None else ""
+            warning = f" {amount_note}" if amount_note else ""
             return (
-                f"ISLEM_BASARILI: {action.upper()} {vol} lot {symbol} "
-                f"@ {price:.5f}. Emir #{result.order}"
+                f"ISLEM_BASARILI: {action.upper()} {vol} lot {symbol}{note} "
+                f"@ {price:.5f}. Emir #{result.order}.{warning}"
             )
 
         return f"ISLEM_REDDEDILDI: retcode={result.retcode}, aciklama={result.comment}"

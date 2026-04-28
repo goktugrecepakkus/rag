@@ -4,6 +4,7 @@ ReAct loop engine with conversation memory.
 import json
 import logging
 import os
+import re
 import ollama
 
 from config import (
@@ -117,6 +118,7 @@ FINTECH RULES:
    - If result starts with ISLEM_BASARILI: report success in Turkish. Done.
    - If result starts with ISLEM_REDDEDILDI or EMIR_HATASI: report the error in Turkish. Do NOT call open_application.
    - get_open_positions: list open trades. close_position: close by ticket.
+10. MT5 volume is LOT size, not money. If the user says "100 euro/eur/euroluk" or any currency amount, call execute_trade_gui with amount="100" and volume="". Only use volume when the user explicitly says lot.
 """
     elif agent_name == "GUI":
         prompt += """
@@ -126,6 +128,33 @@ GUI RULES:
 10. GUI automation can be dangerous. Be precise with coordinates.
 """
     return prompt
+
+
+def _extract_trade_amount(user_input: str) -> str | None:
+    """
+    Detect requests like '100 euro worth buy' so the model cannot confuse
+    cash/notional amount with MT5 lot volume.
+    """
+    text = user_input.lower().replace(",", ".")
+    amount_pattern = r"(\d+(?:\.\d+)?)\s*(?:euroluk|euro|eur|€)"
+    match = re.search(amount_pattern, text)
+    if match:
+        return match.group(1)
+    return None
+
+
+def _normalize_trade_params_from_user(tool_name: str, params: dict, user_input: str) -> dict:
+    if tool_name != "execute_trade_gui":
+        return params
+
+    amount = _extract_trade_amount(user_input)
+    if not amount:
+        return params
+
+    normalized = dict(params)
+    normalized["amount"] = amount
+    normalized.setdefault("volume", "")
+    return normalized
 
 
 def ask_agent(user_input: str) -> str:
@@ -159,6 +188,7 @@ def ask_agent(user_input: str) -> str:
         if tool_call and "tool" in tool_call:
             tool_name = tool_call["tool"]
             params = tool_call.get("params", {})
+            params = _normalize_trade_params_from_user(tool_name, params, user_input)
 
             print_tool(tool_name, params)
 
