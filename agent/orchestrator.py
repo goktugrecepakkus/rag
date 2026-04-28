@@ -19,8 +19,10 @@ AGENT_TOOLS = {
         "find_window", "focus_window", "take_screenshot", "get_screen_size"
     ],
     "FINTECH": [
-        "analyze_transactions", "encrypt_report", "decrypt_report", 
-        "get_crypto_price", "get_crypto_portfolio_value", "execute_trade_gui"
+        "analyze_transactions", "encrypt_report", "decrypt_report",
+        "get_crypto_price", "get_crypto_portfolio_value", "execute_trade_gui",
+        "open_application", "keyboard_hotkey", "keyboard_type", "keyboard_press",
+        "mouse_click", "mouse_move", "find_window", "focus_window", "take_screenshot"
     ],
     "EXCEL": [
         "get_excel_columns", "excel_vlookup", "excel_summary", "excel_filter", "excel_aggregate",

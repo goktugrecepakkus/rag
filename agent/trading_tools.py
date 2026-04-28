@@ -18,42 +18,44 @@ def execute_trade_gui(symbol: str, action: str, volume: str) -> str:
         return "Error: Action must be 'buy' or 'sell'."
 
     try:
-        # Focus MT5 (the window title might be long, we try to match "MetaTrader 5")
+        # Focus MT5 - fail fast if window not found
         focus_res = focus_window("MetaTrader 5")
         if "Error" in focus_res or "No window found" in focus_res:
-             return f"Warning: MT5 might not be focused. Proceeding anyway... ({focus_res})"
-        
-        time.sleep(1) # Wait for focus
+            return f"Error: MT5 penceresi bulunamadı. Önce MetaTrader 5'i açın. Detay: {focus_res}"
 
-        # Open New Order window
+        time.sleep(1)
+
+        # Open New Order window with F9
         keyboard_press('f9')
-        time.sleep(1.5) # Wait for window to open
+        time.sleep(2)  # Wait for dialog to open
 
-        # Type symbol (assumes Symbol field is focused by default in some MT5 setups, 
-        # or we might need to navigate. Usually, we can just type if we select it, 
-        # but MT5 New Order dialog focuses 'Symbol' drop down first).
-        # We will press Tab to go to Volume, type volume.
-        # This is a basic macro.
-        keyboard_press('tab') # Move from Symbol to Type (sometimes)
+        # Symbol field is focused by default when New Order dialog opens.
+        # Clear existing symbol and type the new one.
+        keyboard_hotkey('ctrl+a')
         time.sleep(0.2)
-        keyboard_press('tab') # Move to Volume
-        time.sleep(0.2)
-        keyboard_type(str(volume))
+        keyboard_type(str(symbol))
+        time.sleep(1)       # Wait for autocomplete dropdown
+        keyboard_press('enter')  # Confirm symbol selection
         time.sleep(0.5)
 
-        # We cannot easily click 'Buy' or 'Sell' without exact coordinates or many tabs.
-        # MT5 hotkeys in New Order window:
-        # Alt+S for Sell, Alt+B for Buy
+        # Navigate to Volume field and set it
+        keyboard_press('tab')
+        time.sleep(0.2)
+        keyboard_hotkey('ctrl+a')  # Clear existing volume
+        time.sleep(0.1)
+        keyboard_type(str(volume))
+        time.sleep(0.3)
+
+        # Execute: Alt+S for Sell, Alt+B for Buy
         if action == 'sell':
             keyboard_hotkey('alt+s')
         else:
             keyboard_hotkey('alt+b')
-        
-        time.sleep(2) # Wait for execution
 
-        # Take a screenshot for proof/audit
+        time.sleep(2)
+
         screenshot_path = take_screenshot(f"trade_{action}_{symbol}.png")
-        
-        return f"Trade execution macro completed for {action.upper()} {volume} of {symbol}. Screenshot: {screenshot_path}. Please verify in MT5."
+
+        return f"İşlem tamamlandı: {action.upper()} {volume} lot {symbol}. Ekran görüntüsü: {screenshot_path}. MT5'ten doğrulayın."
     except Exception as e:
-        return f"Error executing trade macro: {e}"
+        return f"İşlem hatası ({type(e).__name__}): {e}"
