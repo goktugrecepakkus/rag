@@ -10,6 +10,8 @@ load_dotenv()
 
 # ─── Model & Paths ───
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+GUI_FAILSAFE = os.getenv("GUI_FAILSAFE", "true").lower() in ("true", "1", "yes")
+
 LOG_DIR = "logs"
 DATA_DIR = "data"
 os.makedirs(LOG_DIR, exist_ok=True)
@@ -27,9 +29,10 @@ SAFE_COMMANDS = ['dir', 'tasklist', 'ipconfig', 'echo', 'python', 'systeminfo', 
 
 SENSITIVE_TOOLS = [
     'run_command', 'close_application',
-    'analyze_transactions', 'decrypt_report', 'encrypt_report'
+    'analyze_transactions', 'decrypt_report', 'encrypt_report',
+    'mouse_click', 'keyboard_type', 'keyboard_hotkey'
 ]
-ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report']
+ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report', 'mouse_click', 'keyboard_type', 'keyboard_hotkey', 'execute_trade_gui']
 ANALYST_TOOLS = ['analyze_transactions', 'encrypt_report']
 
 # ─── ReAct Settings ───

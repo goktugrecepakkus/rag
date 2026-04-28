@@ -45,6 +45,9 @@ class ConversationMemory:
         self.history.clear()
 
 
+from agent.orchestrator import determine_agent, get_agent_schema
+from agent.llm_providers import ask_ollama
+
 # Global memory instance
 memory = ConversationMemory()
 
@@ -73,12 +76,15 @@ def parse_action(response_text: str) -> dict | None:
     return None
 
 
-def build_system_prompt() -> str:
-    """Build the system prompt with tool schema."""
-    return f"""You are a helpful Windows assistant with FinTech expertise.
+def build_system_prompt(agent_name: str) -> str:
+    """Build the system prompt with tool schema for the specific agent."""
+    schema = get_agent_schema(agent_name, TOOL_SCHEMA)
+    
+    prompt = f"""You are a helpful Windows assistant with FinTech expertise.
+You are currently operating as the {agent_name} agent.
 You run in a loop: Reason -> Act -> Observe.
 Available tools (JSON schema):
-{json.dumps(TOOL_SCHEMA, indent=2)}
+{json.dumps(schema, indent=2)}
 
 CRITICAL RULES:
 1. If you need to use a tool, output EXACTLY ONE tool call in JSON format. Do not list all tools.
@@ -90,25 +96,43 @@ CRITICAL RULES:
 3. If you have finished the task or just want to chat, reply naturally WITHOUT any JSON brackets.
 4. If a tool fails due to permissions or errors, explain it to the user.
 5. The default sample data is located at the relative path: data/sample_transactions.csv
-6. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' or 'run_command' for transaction analysis. NEVER run 'python' on a .csv file.
-7. Use relative paths exactly as provided. NEVER invent absolute paths like C:/Users/...
-
+6. Use relative paths exactly as provided. NEVER invent absolute paths like C:/Users/...
+7. When you receive an Observation from a tool, you MUST include the important details in your final reply.
+"""
+    if agent_name == "EXCEL":
+        prompt += """
 EXCEL RULES:
 8. To create Excel files, ALWAYS use 'excel_create_workbook' first, then write data with 'excel_write_range' or 'excel_write_cell'.
 9. Files are saved to Desktop by default. Just use a filename like 'rapor.xlsx'.
-10. After writing data, use 'excel_auto_width' to auto-fit columns, then 'excel_open_file' to open it for the user.
-11. For formulas use Excel syntax: =SUM(A1:A10), =VLOOKUP(...), =AVERAGE(...) etc.
-12. For charts, first write data, then use 'excel_create_chart' with the data range.
-13. When you receive an Observation from a tool, you MUST include the important details in your final reply.
+10. After writing data, use 'excel_auto_width' to auto-fit columns, then 'excel_open_file' to open it.
+11. For formulas use Excel syntax. For charts, first write data, then use 'excel_create_chart'.
 """
+    elif agent_name == "FINTECH":
+        prompt += """
+FINTECH RULES:
+8. To analyze transactions, ALWAYS use the 'analyze_transactions' tool. Do NOT use 'read_file' or 'run_command' for transaction analysis.
+9. For MT5 trading, you MUST first ensure MT5 is open (use SYSTEM agent if not), then use 'execute_trade_gui' to automate the trade.
+"""
+    elif agent_name == "GUI":
+        prompt += """
+GUI RULES:
+8. ALWAYS use 'find_window' to get the exact title of a window before trying to 'focus_window'.
+9. Use 'keyboard_type' with a small interval for typing.
+10. GUI automation can be dangerous. Be precise with coordinates.
+"""
+    return prompt
 
 
 def ask_agent(user_input: str) -> str:
     """
     Run the ReAct loop with conversation memory.
     """
+    # 1. Orchestrate: Determine which agent should handle this
+    agent_name = determine_agent(user_input)
+    print_info(f"Orchestrator routed task to: {agent_name} Agent")
+    
     # Build messages: system prompt + memory + new user input
-    messages = [{"role": "system", "content": build_system_prompt()}]
+    messages = [{"role": "system", "content": build_system_prompt(agent_name)}]
     messages.extend(memory.get_messages())
     messages.append({"role": "user", "content": user_input})
 
@@ -116,16 +140,13 @@ def ask_agent(user_input: str) -> str:
     memory.add("user", user_input)
 
     for i in range(MAX_REACT_ITERATIONS):
-        logging.info(f"ReAct Iteration {i + 1}")
+        logging.info(f"ReAct Iteration {i + 1} (Agent: {agent_name})")
 
-        try:
-            response = ollama.chat(model=OLLAMA_MODEL, messages=messages)
-        except Exception as e:
-            logging.error(f"LLM Error: {e}")
-            return f"LLM'e ulaşılamadı: {e}"
-
-        reply = response['message']['content']
+        reply = ask_ollama(messages)
         logging.info(f"LLM Reply:\n{reply}")
+
+        if reply.startswith("LLM'e ulaşılamadı"):
+            return reply
 
         tool_call = parse_action(reply)
 
@@ -146,10 +167,11 @@ def ask_agent(user_input: str) -> str:
                     try:
                         observation = TOOLS[tool_name](**params)
                         if tool_name in ['run_command', 'analyze_transactions',
-                                         'encrypt_report', 'decrypt_report']:
+                                         'encrypt_report', 'decrypt_report',
+                                         'execute_trade_gui']:
                             audit_log(tool_name, "success", f"params={str(params)[:100]}")
-                    except TypeError:
-                        observation = f"Error: Invalid parameters for tool '{tool_name}'."
+                    except TypeError as e:
+                        observation = f"Error: Invalid parameters for tool '{tool_name}'. {e}"
                         audit_log(tool_name, "error", "invalid_params")
                 else:
                     observation = f"Error: Tool '{tool_name}' not found."

@@ -8,15 +8,14 @@ An intelligent Windows automation agent built for a **FinTech** course at Dokuz 
 flowchart TD
     USER([👤 User]) -->|natural language| MAIN[main.py / Dashboard]
     MAIN --> CORE[agent/core.py<br/>ReAct Loop + Memory]
-    CORE --> LLM[🧠 Ollama LLM]
-    LLM --> CORE
-    CORE --> TOOLS[agent/tools.py<br/>11 Tools]
-    CORE --> SEC[agent/security.py<br/>RBAC + PIN + Encryption]
-    TOOLS --> SYS[System Info / Processes]
-    TOOLS --> FILE[File Operations]
-    TOOLS --> CMD[Shell Commands]
+    CORE --> ORCH[agent/orchestrator.py<br/>Manager Agent]
+    ORCH -->|Routes| AGENTS[System / File / GUI / FinTech / Excel]
+    AGENTS --> LLM[🧠 Ollama LLM]
+    AGENTS --> TOOLS[agent/tools.py<br/>Specific Toolsets]
+    TOOLS --> GUI[GUI Automation<br/>Mouse/Keyboard]
+    TOOLS --> MT5[MetaTrader 5<br/>Trading Macro]
     TOOLS --> FRAUD[agent/fraud.py<br/>Advanced Fraud Detection]
-    SEC --> AUDIT[📋 Audit Log]
+    TOOLS --> CRYPTO[agent/crypto_tools.py<br/>Crypto Portfolio]
 ```
 
 ## Features
@@ -26,25 +25,17 @@ flowchart TD
 - Interactive terminal loop
 - System information retrieval (CPU, RAM, Disk)
 
-### ⚙️ Tools & ReAct (Week 2)
-- **ReAct Loop** — Reason → Act → Observe cycle (max 10 iterations)
-- **11 Tools** — System info, process management, file CRUD, shell commands, fraud analysis, encryption
-- **Conversation Memory** — Sliding window keeps context across multiple turns
+### ⚙️ Tools & Multi-Agent ReAct (Week 2 & 3 Upgrade)
+- **Multi-Agent Orchestrator** — Manager Agent routes requests to specialized sub-agents (System, File, GUI, FinTech, Excel).
+- **GUI Automation** — `pyautogui` based mouse clicking, keyboard typing, window management, and screenshots with Failsafe.
+- **Conversation Memory** — Sliding window keeps context across multiple turns.
 
-### 🔒 FinTech Security (Week 3)
-- **RBAC** — Role-Based Access Control (viewer / analyst / admin)
-- **PIN Authentication** — SHA-256 hashed PIN for sensitive operations
-- **Fraud Detection** — Advanced rule-based scoring engine:
-  - High amount (>3x average)
-  - Risky categories (Crypto, Gambling)
-  - Foreign country transactions
-  - Night-time high-value transactions (00:00–05:00)
-  - Rapid sequence detection (3+ txn in 10 min)
-  - Duplicate amount detection
-  - Impossible travel detection (multi-country same day)
-- **File Encryption** — Fernet (AES) encryption for financial reports
-- **Audit Logging** — All sensitive actions logged with timestamp, user, status
-- **Command Whitelist** — Only safe commands are permitted
+### 🔒 FinTech & Trading (Week 3)
+- **MetaTrader 5 Demo Trading** — GUI macros to automate buying/selling in MT5.
+- **Crypto Portfolio Monitor** — Fetches live prices using Binance public API.
+- **RBAC & PIN Authentication** — Role-Based Access Control and SHA-256 hashed PIN for sensitive operations (Trading, Encryption).
+- **Fraud Detection** — Advanced rule-based scoring engine for CSV/Excel data.
+- **Audit Logging** — All GUI and sensitive actions logged.
 
 ### 🖥️ Dashboard (Bonus)
 - **Streamlit Web UI** with 3 tabs:
@@ -148,15 +139,17 @@ pytest tests/ -v
 
 | Tool | Viewer | Analyst | Admin |
 |---|:---:|:---:|:---:|
-| get_system_info | ✅ | ✅ | ✅ |
-| list_processes | ✅ | ✅ | ✅ |
+| get_system_info / processes | ✅ | ✅ | ✅ |
 | open_application | ✅ | ✅ | ✅ |
 | read_file / create_file | ✅ | ✅ | ✅ |
+| excel_* tools | ✅ | ✅ | ✅ |
+| crypto_tools | ✅ | ✅ | ✅ |
 | analyze_transactions | ❌ | ✅🔑 | ✅🔑 |
 | encrypt_report | ❌ | ✅🔑 | ✅🔑 |
 | decrypt_report | ❌ | ❌ | ✅🔑 |
-| run_command | ❌ | ❌ | ✅🔑 |
-| close_application | ❌ | ❌ | ✅🔑 |
+| run_command / close_app | ❌ | ❌ | ✅🔑 |
+| GUI (mouse, keyboard) | ❌ | ❌ | ✅🔑 |
+| execute_trade_gui | ❌ | ❌ | ✅🔑 |
 
 🔑 = Requires PIN authentication
 

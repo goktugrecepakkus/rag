@@ -17,6 +17,13 @@ from agent.excel_tools import (
     excel_format_cell, excel_set_formula, excel_auto_width, excel_create_chart,
     excel_add_table, excel_open_file,
 )
+from agent.gui_tools import (
+    mouse_click, mouse_move, mouse_drag, mouse_scroll, get_mouse_position,
+    keyboard_type, keyboard_hotkey, keyboard_press, clipboard_copy, clipboard_paste,
+    find_window, focus_window, take_screenshot, get_screen_size
+)
+from agent.crypto_tools import get_crypto_price, get_crypto_portfolio_value
+from agent.trading_tools import execute_trade_gui
 
 
 # ─── System Tools ─────────────────────────────────────────────────
@@ -175,6 +182,25 @@ TOOLS = {
     "excel_create_chart": excel_create_chart,
     "excel_add_table": excel_add_table,
     "excel_open_file": excel_open_file,
+    # ─── GUI Tools ────────────────────────────────────────────
+    "mouse_click": mouse_click,
+    "mouse_move": mouse_move,
+    "mouse_drag": mouse_drag,
+    "mouse_scroll": mouse_scroll,
+    "get_mouse_position": get_mouse_position,
+    "keyboard_type": keyboard_type,
+    "keyboard_hotkey": keyboard_hotkey,
+    "keyboard_press": keyboard_press,
+    "clipboard_copy": clipboard_copy,
+    "clipboard_paste": clipboard_paste,
+    "find_window": find_window,
+    "focus_window": focus_window,
+    "take_screenshot": take_screenshot,
+    "get_screen_size": get_screen_size,
+    # ─── Crypto & Trading Tools ───────────────────────────────
+    "get_crypto_price": get_crypto_price,
+    "get_crypto_portfolio_value": get_crypto_portfolio_value,
+    "execute_trade_gui": execute_trade_gui,
 }
 
 TOOL_SCHEMA = [
@@ -253,4 +279,23 @@ TOOL_SCHEMA = [
     {"name": "excel_create_chart", "description": "Create a chart (bar, line, pie) from a data range like A1:B5.", "params": {"file_path": "string", "sheet": "string", "chart_type": "string", "data_range": "string", "title": "string"}},
     {"name": "excel_add_table", "description": "Apply Excel table styling to a data range.", "params": {"file_path": "string", "sheet": "string", "start_cell": "string", "end_cell": "string", "table_name": "string"}},
     {"name": "excel_open_file", "description": "Open an .xlsx file in Excel application.", "params": {"file_path": "string"}},
+    # ─── GUI Tools Schema ──────────────────────────────────────
+    {"name": "mouse_click", "description": "Click the mouse at coordinates.", "params": {"x": "integer", "y": "integer", "button": "string", "clicks": "integer"}},
+    {"name": "mouse_move", "description": "Move mouse to coordinates.", "params": {"x": "integer", "y": "integer", "duration": "float"}},
+    {"name": "mouse_drag", "description": "Drag mouse to coordinates.", "params": {"x": "integer", "y": "integer", "duration": "float"}},
+    {"name": "mouse_scroll", "description": "Scroll mouse wheel.", "params": {"clicks": "integer"}},
+    {"name": "get_mouse_position", "description": "Get current mouse x,y.", "params": {}},
+    {"name": "keyboard_type", "description": "Type text string.", "params": {"text": "string", "interval": "float"}},
+    {"name": "keyboard_hotkey", "description": "Press hotkey combo (e.g. 'ctrl+c').", "params": {"keys": "string"}},
+    {"name": "keyboard_press", "description": "Press single key (e.g. 'enter').", "params": {"key": "string"}},
+    {"name": "clipboard_copy", "description": "Copy text to clipboard.", "params": {"text": "string"}},
+    {"name": "clipboard_paste", "description": "Paste text from clipboard.", "params": {}},
+    {"name": "find_window", "description": "Find window by title (returns bounds).", "params": {"title": "string"}},
+    {"name": "focus_window", "description": "Bring window to foreground.", "params": {"title": "string"}},
+    {"name": "take_screenshot", "description": "Take screenshot and save.", "params": {"save_path": "string"}},
+    {"name": "get_screen_size", "description": "Get screen width and height.", "params": {}},
+    # ─── Crypto & Trading Schema ───────────────────────────────
+    {"name": "get_crypto_price", "description": "Get live price of a crypto symbol (e.g. BTCUSDT).", "params": {"symbol": "string"}},
+    {"name": "get_crypto_portfolio_value", "description": "Calculate total value of a JSON portfolio.", "params": {"portfolio_json": "string"}},
+    {"name": "execute_trade_gui", "description": "Execute a trade macro in MT5 (buy/sell).", "params": {"symbol": "string", "action": "string", "volume": "string"}},
 ]
