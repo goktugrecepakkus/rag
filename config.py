@@ -9,7 +9,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ─── Model & Paths ───
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")  # fallback default
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+
+# ─── Telegram Bot ───
+TELEGRAM_TOKEN           = os.getenv("TELEGRAM_TOKEN", "")
+TELEGRAM_ALLOWED_CHAT_ID = os.getenv("TELEGRAM_ALLOWED_CHAT_ID", "")  # fallback default
 
 # Per-agent model routing — each agent can use a different local Ollama model
 AGENT_MODELS = {

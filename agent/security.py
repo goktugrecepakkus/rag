@@ -15,10 +15,10 @@ from config import (
 # ─── Global Security State ────────────────────────────────────────
 CURRENT_ROLE = 'viewer'
 IS_AUTHENTICATED = False
+TELEGRAM_MODE = False  # When True, skip interactive PIN (chat_id is the auth)
 
 
 def set_role(role: str):
-    """Set the current user role."""
     global CURRENT_ROLE
     CURRENT_ROLE = role
 
@@ -30,6 +30,13 @@ def get_role() -> str:
 def reset_auth():
     global IS_AUTHENTICATED
     IS_AUTHENTICATED = False
+
+
+def set_telegram_mode(enabled: bool):
+    global TELEGRAM_MODE, IS_AUTHENTICATED
+    TELEGRAM_MODE = enabled
+    if enabled:
+        IS_AUTHENTICATED = True  # pre-auth: Telegram chat_id is the gate
 
 
 # ─── Audit Logging ────────────────────────────────────────────────
@@ -77,15 +84,20 @@ def check_rbac_and_auth(tool_name: str) -> str | None:
 
     # PIN check for sensitive tools
     if tool_name in SENSITIVE_TOOLS and not IS_AUTHENTICATED:
-        print_security(f"'{tool_name}' aracı hassas veri veya sistem komutu içeriyor.")
-        pin = input(f"  [PIN] Devam etmek icin PIN girin: ")
-        if verify_pin(pin):
+        if TELEGRAM_MODE:
+            # Telegram chat_id whitelist already authenticates the user
             IS_AUTHENTICATED = True
-            print_success("Yetkilendirme başarılı.")
-            audit_log(tool_name, "auth_success")
+            audit_log(tool_name, "auth_success", "telegram_mode")
         else:
-            audit_log(tool_name, "denied", "invalid_pin")
-            return "Hata: Geçersiz PIN. İşlem reddedildi."
+            print_security(f"'{tool_name}' aracı hassas veri veya sistem komutu içeriyor.")
+            pin = input(f"  [PIN] Devam etmek icin PIN girin: ")
+            if verify_pin(pin):
+                IS_AUTHENTICATED = True
+                print_success("Yetkilendirme başarılı.")
+                audit_log(tool_name, "auth_success")
+            else:
+                audit_log(tool_name, "denied", "invalid_pin")
+                return "Hata: Geçersiz PIN. İşlem reddedildi."
 
     return None  # OK
 

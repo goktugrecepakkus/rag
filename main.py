@@ -11,8 +11,8 @@ if sys.platform == "win32":
     os.system("")  # enables VT100 escape sequences on Windows 10+
 
 from config import (
-    Colors, OLLAMA_MODEL, _safe_print,
-    print_banner, print_divider, print_success, print_error,
+    Colors, OLLAMA_MODEL, TELEGRAM_TOKEN, TELEGRAM_ALLOWED_CHAT_ID,
+    _safe_print, print_banner, print_divider, print_success, print_error,
     print_info, print_warning, print_agent,
 )
 from agent.security import set_role, get_role
@@ -55,11 +55,28 @@ Examples:
         help=f'Ollama model name (default: {OLLAMA_MODEL})'
     )
     parser.add_argument(
+        '--mode', choices=['cli', 'telegram'], default='cli',
+        help='Run mode: cli (default) or telegram bot'
+    )
+    parser.add_argument(
         '--version', action='version',
         version='Windows AI Agent v3.0 - FinTech Edition'
     )
 
     args = parser.parse_args()
+
+    # ── Telegram mode ──────────────────────────────────────────────
+    if args.mode == 'telegram':
+        token    = TELEGRAM_TOKEN or (args.model and "")  # model arg unused here
+        chat_id  = TELEGRAM_ALLOWED_CHAT_ID
+        if not token or not chat_id:
+            print_error("TELEGRAM_TOKEN ve TELEGRAM_ALLOWED_CHAT_ID .env dosyasinda tanimlanmali.")
+            sys.exit(1)
+        print_banner()
+        print_info("Mod: Telegram Bot")
+        from agent.telegram_bot import run_telegram_bot
+        run_telegram_bot(token, chat_id)
+        return
 
     # Banner
     print_banner()
