@@ -3,6 +3,8 @@ import logging
 import os
 import psutil
 import subprocess
+import time
+import pandas as pd
 import ollama
 from dotenv import load_dotenv
 
@@ -18,7 +20,7 @@ logging.basicConfig(
     format="%(asctime)s - %(levelname)s - %(message)s"
 )
 
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
 
 # ================= TOOLS =================
 
@@ -46,7 +48,13 @@ def list_processes() -> str:
         return f"Error: {e}"
 
 def open_application(name: str) -> str:
-    """Launch an application."""
+    """Launch an application. Only allowed apps can be opened."""
+    whitelist = ['notepad', 'chrome', 'code', 'excel', 'python', 'calc']
+    base_name = name.lower().replace('.exe', '')
+    
+    if not any(w in base_name for w in whitelist):
+        return f"Security Error: Application '{name}' is not in the approved whitelist."
+        
     try:
         logging.info(f"Opening application: {name}")
         # Use shell=True for windows built-in paths (like notepad, calc)
@@ -102,10 +110,15 @@ def write_file(path: str, content: str) -> str:
 def run_command(cmd: str) -> str:
     """Execute a whitelisted shell command."""
     safe_commands = ['dir', 'tasklist', 'ipconfig', 'echo']
+    forbidden_keywords = ['format', 'del', 'rd', 'shutdown', 'reg']
+    
+    if any(f in cmd.lower() for f in forbidden_keywords):
+        return f"Security Error: Command contains forbidden keywords."
+        
     base_cmd = cmd.split()[0].lower()
     
     if base_cmd not in safe_commands:
-        return f"Command '{base_cmd}' is not in the safe whitelist."
+        return f"Security Error: Command '{base_cmd}' is not in the safe whitelist."
         
     try:
         logging.info(f"Executing command: {cmd}")
@@ -113,6 +126,24 @@ def run_command(cmd: str) -> str:
         return result.stdout[:1000] # truncate
     except Exception as e:
         return f"Error executing command: {e}"
+
+def analyze_transactions(file_path: str) -> str:
+    """Read a CSV file, sum up spending by category."""
+    try:
+        df = pd.read_csv(file_path)
+        if 'Category' not in df.columns or 'Amount' not in df.columns:
+            return "Error: CSV must contain 'Category' and 'Amount' columns."
+        summary = df.groupby('Category')['Amount'].sum().to_dict()
+        total_spending = sum(summary.values())
+        budget = 200.0  # Mock budget
+        alert = "BUDGET EXCEEDED!" if total_spending > budget else "Within budget."
+        
+        report = f"Total Spending: ${total_spending:.2f} ({alert})\n"
+        for cat, amt in summary.items():
+            report += f"- {cat}: ${amt:.2f}\n"
+        return report
+    except Exception as e:
+        return f"Error analyzing transactions: {e}"
 
 # Tool dispatch table
 TOOLS = {
@@ -124,6 +155,7 @@ TOOLS = {
     "read_file": read_file,
     "write_file": write_file,
     "run_command": run_command,
+    "analyze_transactions": analyze_transactions,
 }
 
 TOOL_SCHEMA = [
@@ -166,10 +198,23 @@ TOOL_SCHEMA = [
         "name": "run_command",
         "description": "Run a whitelisted shell command (dir, tasklist, ipconfig, echo).",
         "params": {"cmd": "string"}
+    },
+    {
+        "name": "analyze_transactions",
+        "description": "Analyze a financial transactions CSV file. Returns spending summary by category.",
+        "params": {"file_path": "string (path to the csv)"}
     }
 ]
 
 # ================= AGENT LOOP =================
+
+def cli_confirm(action_desc: str) -> bool:
+    """Default CLI prompt for user approval of risky actions."""
+    ans = input(f"\n[SECURITY WARNING] The agent wants to {action_desc}. Allow? (y/n): ")
+    return ans.lower().startswith('y')
+
+# Global callback, can be overridden by GUI
+CONFIRM_CALLBACK = cli_confirm
 
 def parse_action(response_text: str) -> dict:
     """Hack parser to extract JSON from the LLM output if present."""
@@ -194,9 +239,11 @@ def parse_action(response_text: str) -> dict:
         pass
     return None
 
-def ask_agent(user_input: str) -> str:
-    """Implement ReAct loop."""
-    system_prompt = f"""You are a helpful Windows assistant with FinTech expertise.
+def ask_agent(user_input: str, messages: list) -> str:
+    """Implement ReAct loop with persistent conversation history."""
+    if not messages:
+        system_prompt = f"""You are a helpful Windows assistant with FinTech expertise.
+You act as a Personal Finance Agent and OS automation bot.
 You run in a loop: Reason -> Act -> Observe.
 Available tools (JSON schema):
 {json.dumps(TOOL_SCHEMA, indent=2)}
@@ -210,24 +257,30 @@ CRITICAL RULES:
 }}
 3. If you have finished the task or just want to chat, reply naturally WITHOUT any JSON brackets.
 """
+        messages.append({'role': 'system', 'content': system_prompt})
 
-    messages = [
-        {'role': 'system', 'content': system_prompt},
-        {'role': 'user', 'content': user_input}
-    ]
+    messages.append({'role': 'user', 'content': user_input})
     
     max_iterations = 10
     
     for i in range(max_iterations):
         logging.info(f"ReAct Iteration {i+1}")
-        try:
-            response = ollama.chat(
-                model=OLLAMA_MODEL,
-                messages=messages
-            )
-        except Exception as e:
-            logging.error(f"LLM Error: {e}")
-            return f"I failed to reach the LLM: {e}"
+        
+        # Fault Tolerance: Retry loop for LLM calls
+        response = None
+        for attempt in range(3):
+            try:
+                response = ollama.chat(
+                    model=OLLAMA_MODEL,
+                    messages=messages
+                )
+                break
+            except Exception as e:
+                logging.error(f"LLM Error on attempt {attempt+1}: {e}")
+                time.sleep(2)
+                
+        if not response:
+            return "Task stopped: Failed to reach the LLM after multiple attempts."
         
         reply = response['message']['content']
         logging.info(f"LLM Reply:\n{reply}")
@@ -241,6 +294,17 @@ CRITICAL RULES:
             
             print(f"[*] Agent invoked tool '{tool_name}' with {params}")
             
+            # Security Layer: Intercept risky operations
+            risky_tools = ['close_application', 'write_file', 'create_file', 'run_command']
+            if tool_name in risky_tools:
+                allowed = CONFIRM_CALLBACK(f"execute '{tool_name}' with parameters {params}")
+                if not allowed:
+                    observation = f"Security Error: User denied permission to execute {tool_name}."
+                    logging.warning(f"Action denied by user: {tool_name}")
+                    messages.append({'role': 'assistant', 'content': reply})
+                    messages.append({'role': 'user', 'content': f"Observation: {observation}"})
+                    continue
+            
             # Execute tool
             if tool_name in TOOLS:
                 try:
@@ -253,11 +317,11 @@ CRITICAL RULES:
             logging.info(f"Observation: {observation}")
             
             # Feed observation back to history
-            # The model's intended action:
             messages.append({'role': 'assistant', 'content': reply})
             messages.append({'role': 'user', 'content': f"Observation: {observation}"})
         else:
-            # Done!
+            # Done! Add final reply to history
+            messages.append({'role': 'assistant', 'content': reply})
             return reply
 
     return "Task stopped: Reached maximum 10 ReAct iterations."
@@ -265,6 +329,9 @@ CRITICAL RULES:
 if __name__ == '__main__':
     print("Welcome to the Windows AI Agent (FinTech Edition - ReAct Loop).")
     print("Type 'exit' or 'quit' to terminate.")
+    
+    conversation_history = []
+    
     while True:
         try:
             user_input = input('\nYou: ')
@@ -273,7 +340,7 @@ if __name__ == '__main__':
                 break
             
             print("Agent is thinking...\n")
-            final_reply = ask_agent(user_input)
+            final_reply = ask_agent(user_input, conversation_history)
             print(f"Agent Final Answer:\n{final_reply}\n")
         except KeyboardInterrupt:
             print("\nGoodbye!")
