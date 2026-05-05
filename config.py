@@ -42,7 +42,7 @@ PIN_HASH = os.getenv(
 )
 ENCRYPTION_KEY = os.getenv("ENCRYPTION_KEY")
 
-SAFE_COMMANDS = ['dir', 'tasklist', 'ipconfig', 'echo', 'python', 'systeminfo', 'hostname', 'whoami']
+SAFE_COMMANDS = ['dir', 'tasklist', 'ipconfig', 'echo', 'python', 'systeminfo', 'hostname', 'whoami', 'calc', 'notepad', 'explorer']
 
 SENSITIVE_TOOLS = [
     'run_command', 'close_application',

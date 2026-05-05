@@ -12,12 +12,12 @@ AGENT_TOOLS = {
         "get_system_info", "list_processes", "open_application", "close_application", "run_command"
     ],
     "FILE": [
-        "create_file", "read_file", "write_file"
+        "create_file", "read_file", "write_file", "open_application", "close_application"
     ],
     "GUI": [
         "mouse_click", "mouse_move", "mouse_drag", "mouse_scroll", "get_mouse_position",
         "keyboard_type", "keyboard_hotkey", "keyboard_press", "clipboard_copy", "clipboard_paste",
-        "find_window", "focus_window", "take_screenshot", "get_screen_size"
+        "find_window", "focus_window", "take_screenshot", "get_screen_size", "open_application", "close_application"
     ],
     "FINTECH": [
         "analyze_transactions", "encrypt_report", "decrypt_report",
@@ -71,8 +71,7 @@ def get_agent_schema(agent_name: str, full_schema: list) -> list:
     Filter the full TOOL_SCHEMA to only include tools for the specific agent.
     """
     if agent_name == "GENERAL":
-        # General agent gets a few basic tools
-        allowed = ["get_system_info", "run_command"]
+        allowed = ["get_system_info", "run_command", "open_application"]
     else:
         allowed = AGENT_TOOLS.get(agent_name, [])
         
