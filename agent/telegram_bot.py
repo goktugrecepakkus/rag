@@ -57,7 +57,7 @@ def run_telegram_bot(token: str, allowed_chat_id: str):
         if not text:
             return
 
-        await update.message.reply_text("Dusunuyorum...")
+        await update.message.reply_text("Mülahaza Ediyorum...")
 
         # ask_agent is synchronous — run in thread pool so bot stays responsive
         loop = asyncio.get_event_loop()

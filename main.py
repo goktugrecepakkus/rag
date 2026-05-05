@@ -126,7 +126,7 @@ Examples:
                 continue
 
             print()
-            print_agent("Dusunuyorum...")
+            print_agent("Mülahaza Ediyorum...")
             print()
             final_reply = ask_agent(user_input)
             print()
