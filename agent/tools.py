@@ -20,7 +20,9 @@ from agent.excel_tools import (
 from agent.gui_tools import (
     mouse_click, mouse_move, mouse_drag, mouse_scroll, get_mouse_position,
     keyboard_type, keyboard_hotkey, keyboard_press, clipboard_copy, clipboard_paste,
-    find_window, focus_window, take_screenshot, get_screen_size
+    find_window, focus_window, take_screenshot, get_screen_size,
+    copy_image_to_clipboard, ask_chatgpt_ui, send_screenshot_to_chatgpt,
+    list_open_windows
 )
 from agent.crypto_tools import get_crypto_price, get_crypto_portfolio_value
 from agent.trading_tools import execute_trade_gui, get_open_positions, close_position
@@ -210,6 +212,10 @@ TOOLS = {
     "focus_window": focus_window,
     "take_screenshot": take_screenshot,
     "get_screen_size": get_screen_size,
+    "copy_image_to_clipboard": copy_image_to_clipboard,
+    "ask_chatgpt_ui": ask_chatgpt_ui,
+    "send_screenshot_to_chatgpt": send_screenshot_to_chatgpt,
+    "list_open_windows": list_open_windows,
     # ─── Crypto & Trading Tools ───────────────────────────────
     "get_crypto_price": get_crypto_price,
     "get_crypto_portfolio_value": get_crypto_portfolio_value,
@@ -309,6 +315,10 @@ TOOL_SCHEMA = [
     {"name": "focus_window", "description": "Bring window to foreground.", "params": {"title": "string"}},
     {"name": "take_screenshot", "description": "Take screenshot and save.", "params": {"save_path": "string"}},
     {"name": "get_screen_size", "description": "Get screen width and height.", "params": {}},
+    {"name": "copy_image_to_clipboard", "description": "Copy an image file to clipboard for pasting.", "params": {"image_path": "string"}},
+    {"name": "ask_chatgpt_ui", "description": "Send a text message to ChatGPT or Antigravity through the visible UI. Automatically finds window, clicks input, pastes, and sends. No coordinates needed.", "params": {"prompt": "string", "target_window": "string (default: ChatGPT)"}},
+    {"name": "send_screenshot_to_chatgpt", "description": "Take a screenshot of current screen, then paste it into ChatGPT/Antigravity with an optional text prompt. Screenshot is taken BEFORE switching windows.", "params": {"prompt": "string (optional text to add)", "target_window": "string (default: ChatGPT)"}},
+    {"name": "list_open_windows", "description": "List all open/visible windows with titles and positions. Use this to find correct window names.", "params": {}},
     # ─── Crypto & Trading Schema ───────────────────────────────
     {"name": "get_crypto_price", "description": "Get live price of a crypto symbol (e.g. BTCUSDT).", "params": {"symbol": "string"}},
     {"name": "get_crypto_portfolio_value", "description": "Calculate total value of a JSON portfolio.", "params": {"portfolio_json": "string"}},

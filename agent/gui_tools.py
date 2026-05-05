@@ -10,6 +10,7 @@ import logging
 import pyautogui
 import pygetwindow as gw
 import pyperclip
+import subprocess
 from PIL import ImageGrab
 from config import GUI_FAILSAFE, DESKTOP_PATH
 
@@ -163,3 +164,200 @@ def get_screen_size() -> str:
         return json.dumps({"width": width, "height": height})
     except Exception as e:
         return f"Error getting screen size: {e}"
+
+# ─── LLM UI Tools ──────────────────────────────────────────────
+
+# Window title patterns to search for each target app
+_WINDOW_PATTERNS = {
+    "ChatGPT": ["ChatGPT", "chatgpt", "chat.openai", "OpenAI"],
+    "Antigravity": ["Antigravity", "antigravity"],
+    "Chrome": ["Chrome", "Google Chrome"],
+    "Edge": ["Edge", "Microsoft Edge"],
+    "Firefox": ["Firefox", "Mozilla Firefox"],
+}
+
+def _smart_find_window(target: str) -> object | None:
+    """Try multiple title patterns to find a window. Returns the window object or None."""
+    # First try exact target
+    windows = gw.getWindowsWithTitle(target)
+    if windows:
+        return windows[0]
+    
+    # Try known patterns
+    patterns = _WINDOW_PATTERNS.get(target, [target])
+    for pattern in patterns:
+        windows = gw.getWindowsWithTitle(pattern)
+        if windows:
+            return windows[0]
+    
+    # If looking for ChatGPT, also try browser windows that might have ChatGPT open
+    if target.lower() in ("chatgpt", "chat"):
+        for browser in ["Chrome", "Edge", "Firefox"]:
+            windows = gw.getWindowsWithTitle(browser)
+            for w in windows:
+                if "chatgpt" in w.title.lower() or "chat.openai" in w.title.lower():
+                    return w
+    
+    return None
+
+def _smart_focus_window(target: str) -> str:
+    """Focus a window using smart pattern matching. Returns status message."""
+    # Try the target and its fallbacks
+    targets_to_try = [target]
+    if target.lower() in ("chatgpt", "chat"):
+        targets_to_try.extend(["Antigravity", "Chrome", "Edge"])
+    elif target.lower() == "antigravity":
+        targets_to_try.extend(["ChatGPT", "Chrome", "Edge"])
+    
+    for t in targets_to_try:
+        w = _smart_find_window(t)
+        if w:
+            try:
+                if w.isMinimized:
+                    w.restore()
+                w.activate()
+                return f"BASARILI: '{w.title}' penceresi odaklandı."
+            except Exception as e:
+                return f"Pencere bulundu ({w.title}) ama odaklanamadı: {e}"
+    
+    # List all open windows to help debug
+    all_windows = [w.title for w in gw.getAllWindows() if w.title.strip()]
+    top_windows = all_windows[:15]
+    return f"HATA: '{target}' penceresi bulunamadı. Açık pencereler: {top_windows}"
+
+
+def copy_image_to_clipboard(image_path: str) -> str:
+    """Copy an image file to the Windows clipboard so it can be pasted into any app."""
+    try:
+        abs_path = os.path.abspath(image_path)
+        if not os.path.exists(abs_path):
+            abs_path = _resolve_path(image_path)
+        if not os.path.exists(abs_path):
+            return f"HATA: Görsel bulunamadı: {abs_path}"
+        
+        # Use PowerShell to copy image to clipboard
+        ps_script = f"""
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Windows.Forms
+$img = [System.Drawing.Image]::FromFile('{abs_path}')
+[System.Windows.Forms.Clipboard]::SetImage($img)
+$img.Dispose()
+"""
+        result = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", ps_script],
+            capture_output=True, text=True, timeout=10
+        )
+        if result.returncode != 0:
+            return f"HATA: Clipboard kopyalama başarısız: {result.stderr}"
+        return f"BASARILI: Görsel panoya kopyalandı ({abs_path})"
+    except Exception as e:
+        return f"HATA: Görsel kopyalanamadı: {e}"
+
+
+def ask_chatgpt_ui(prompt: str, target_window: str = "ChatGPT") -> str:
+    """Send a text prompt to ChatGPT/Antigravity through the visible UI.
+    Handles window finding, focusing, input field clicking, pasting, and sending automatically.
+    Do NOT pass x/y coordinates — this tool finds the input field itself.
+    """
+    try:
+        # Step 1: Find and focus the target window
+        focus_res = _smart_focus_window(target_window)
+        if "HATA" in focus_res:
+            return focus_res
+        
+        time.sleep(1.0)  # Wait for window to fully come to foreground
+        
+        # Step 2: Click into the input area
+        # Most chat apps have input at the bottom-center of the window
+        w = _smart_find_window(target_window)
+        if w:
+            # Calculate bottom-center of the window (chat input is typically there)
+            input_x = w.left + (w.width // 2)
+            input_y = w.top + w.height - 80  # ~80px from bottom
+            pyautogui.click(input_x, input_y)
+            time.sleep(0.3)
+        
+        # Step 3: Clear any existing text, paste the prompt, and send
+        keyboard_hotkey("ctrl+a")  # Select all existing text in input
+        time.sleep(0.1)
+        
+        pyperclip.copy(prompt)
+        time.sleep(0.2)
+        keyboard_hotkey("ctrl+v")
+        time.sleep(0.5)
+        keyboard_press("enter")
+        
+        return f"BASARILI: '{prompt[:50]}...' mesajı {target_window} penceresine gönderildi."
+    except Exception as e:
+        return f"HATA: Mesaj gönderilemedi: {e}"
+
+
+def send_screenshot_to_chatgpt(prompt: str = "", target_window: str = "ChatGPT") -> str:
+    """Take a screenshot of the CURRENT screen, then switch to ChatGPT/Antigravity,
+    paste the screenshot image, add an optional text prompt, and send it.
+    The screenshot is taken BEFORE switching windows so it captures the original screen.
+    """
+    try:
+        # Step 1: Take screenshot BEFORE switching windows
+        screenshot_path = _resolve_path("temp_ui_screenshot.png")
+        img = ImageGrab.grab()
+        img.save(screenshot_path)
+        logging.info(f"Screenshot saved: {screenshot_path}")
+        
+        # Step 2: Copy image to clipboard
+        copy_res = copy_image_to_clipboard(screenshot_path)
+        if "HATA" in copy_res:
+            return copy_res
+        
+        # Step 3: Find and focus the target window
+        focus_res = _smart_focus_window(target_window)
+        if "HATA" in focus_res:
+            return focus_res
+        
+        time.sleep(1.0)
+        
+        # Step 4: Click the input area
+        w = _smart_find_window(target_window)
+        if w:
+            input_x = w.left + (w.width // 2)
+            input_y = w.top + w.height - 80
+            pyautogui.click(input_x, input_y)
+            time.sleep(0.3)
+        
+        # Step 5: Paste the screenshot image
+        keyboard_hotkey("ctrl+v")
+        time.sleep(2.0)  # Wait for image upload/attachment to process
+        
+        # Step 6: If there's a text prompt, type it after the image
+        if prompt:
+            pyperclip.copy(prompt)
+            time.sleep(0.2)
+            keyboard_hotkey("ctrl+v")
+            time.sleep(0.5)
+        
+        # Step 7: Send
+        keyboard_press("enter")
+        
+        return f"BASARILI: Ekran görüntüsü ve prompt '{target_window}' penceresine gönderildi."
+    except Exception as e:
+        return f"HATA: Screenshot gönderilemedi: {e}"
+
+
+def list_open_windows() -> str:
+    """List all currently visible/open windows with their titles. Useful for finding the correct window name."""
+    try:
+        windows = gw.getAllWindows()
+        visible = []
+        for w in windows:
+            if w.title.strip() and w.width > 100 and w.height > 100:
+                visible.append({
+                    "title": w.title,
+                    "left": w.left, "top": w.top,
+                    "width": w.width, "height": w.height,
+                    "active": w.isActive,
+                })
+        return json.dumps(visible[:20], ensure_ascii=False)
+    except Exception as e:
+        return f"HATA: Pencere listesi alınamadı: {e}"
+
+

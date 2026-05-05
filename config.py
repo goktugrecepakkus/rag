@@ -9,6 +9,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ─── Model & Paths ───
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").lower() # 'ollama' or 'deepseek'
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 
 # ─── Telegram Bot ───
@@ -47,9 +50,8 @@ SAFE_COMMANDS = ['dir', 'tasklist', 'ipconfig', 'echo', 'python', 'systeminfo', 
 SENSITIVE_TOOLS = [
     'run_command', 'close_application',
     'analyze_transactions', 'decrypt_report', 'encrypt_report',
-    'mouse_click', 'keyboard_type', 'keyboard_hotkey'
 ]
-ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report', 'mouse_click', 'keyboard_type', 'keyboard_hotkey', 'execute_trade_gui']
+ADMIN_TOOLS = ['run_command', 'close_application', 'decrypt_report', 'execute_trade_gui']
 ANALYST_TOOLS = ['analyze_transactions', 'encrypt_report']
 
 # ─── ReAct Settings ───

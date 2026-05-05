@@ -2,7 +2,7 @@
 Multi-Agent Orchestrator.
 Analyzes user intent and routes to the appropriate sub-agent system prompt and tool schema.
 """
-from agent.llm_providers import ask_ollama
+from agent.llm_providers import ask_llm
 from config import AGENT_MODELS
 import logging
 
@@ -17,7 +17,10 @@ AGENT_TOOLS = {
     "GUI": [
         "mouse_click", "mouse_move", "mouse_drag", "mouse_scroll", "get_mouse_position",
         "keyboard_type", "keyboard_hotkey", "keyboard_press", "clipboard_copy", "clipboard_paste",
-        "find_window", "focus_window", "take_screenshot", "get_screen_size", "open_application", "close_application"
+        "find_window", "focus_window", "take_screenshot", "get_screen_size",
+        "open_application", "close_application",
+        "copy_image_to_clipboard", "ask_chatgpt_ui", "send_screenshot_to_chatgpt",
+        "list_open_windows"
     ],
     "FINTECH": [
         "analyze_transactions", "encrypt_report", "decrypt_report",
@@ -42,7 +45,7 @@ def determine_agent(user_input: str) -> str:
 Analyze the user's request and reply with EXACTLY ONE of the following categories that best matches the intent:
 - SYSTEM: CPU, RAM, processes, running shell commands, opening/closing apps (except MT5 trading).
 - FILE: Reading, writing, or creating text files.
-- GUI: Controlling the mouse, typing on keyboard, getting screenshots, finding windows.
+- GUI: Controlling the mouse, typing on keyboard, getting screenshots, finding windows, interacting with ChatGPT or Antigravity via UI.
 - FINTECH: Fraud analysis, crypto prices, portfolio value, trading, MT5, encryption.
 - EXCEL: Any operation related to Excel, CSV, data tables, charts, or VLOOKUP.
 - GENERAL: Casual conversation, simple math, or general questions.
@@ -55,7 +58,7 @@ Respond ONLY with the category name (e.g., FINTECH, GUI). No other text.
     ]
     
     orchestrator_model = AGENT_MODELS["ORCHESTRATOR"]
-    response = ask_ollama(messages, model=orchestrator_model).strip().upper()
+    response = ask_llm(messages, model=orchestrator_model).strip().upper()
     logging.info(f"Orchestrator ({orchestrator_model}) routed request to: {response}")
     
     # Validation

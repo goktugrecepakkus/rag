@@ -47,7 +47,7 @@ class ConversationMemory:
 
 
 from agent.orchestrator import determine_agent, get_agent_schema
-from agent.llm_providers import ask_ollama
+from agent.llm_providers import ask_llm
 
 # Global memory instance
 memory = ConversationMemory()
@@ -123,9 +123,14 @@ FINTECH RULES:
     elif agent_name == "GUI":
         prompt += """
 GUI RULES:
-8. ALWAYS use 'find_window' to get the exact title of a window before trying to 'focus_window'.
-9. Use 'keyboard_type' with a small interval for typing.
-10. GUI automation can be dangerous. Be precise with coordinates.
+8. ALWAYS use 'find_window' or 'list_open_windows' to get the exact title of a window before trying to 'focus_window'.
+9. For general GUI tasks: use mouse/keyboard tools with precision.
+10. CRITICAL CHATGPT/ANTIGRAVITY RULES:
+   - To SEND TEXT to ChatGPT or Antigravity: use ONLY 'ask_chatgpt_ui'. Example: {"tool": "ask_chatgpt_ui", "params": {"prompt": "nasılsın?"}}
+   - To SEND A SCREENSHOT to ChatGPT or Antigravity: use ONLY 'send_screenshot_to_chatgpt'. Example: {"tool": "send_screenshot_to_chatgpt", "params": {"prompt": "Bu ekranı analiz et"}}
+   - These tools handle EVERYTHING automatically (finding window, clicking input, pasting, sending). Do NOT use keyboard_type, focus_window, mouse_click, or clipboard_paste manually for ChatGPT/Antigravity.
+   - If a window is not found, first use 'list_open_windows' to see all open windows.
+11. NEVER pass x/y coordinates to ask_chatgpt_ui or send_screenshot_to_chatgpt — they find the input field automatically.
 """
     return prompt
 
@@ -177,7 +182,7 @@ def ask_agent(user_input: str) -> str:
     for i in range(MAX_REACT_ITERATIONS):
         logging.info(f"ReAct Iteration {i + 1} (Agent: {agent_name}, Model: {agent_model})")
 
-        reply = ask_ollama(messages, model=agent_model)
+        reply = ask_llm(messages, model=agent_model)
         logging.info(f"LLM Reply:\n{reply}")
 
         if reply.startswith("LLM'e ulaşılamadı"):
