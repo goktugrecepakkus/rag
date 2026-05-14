@@ -17,5 +17,10 @@ logs/
 .vscode/
 *.swp
 
-# Claude Code local settings (personal overrides, not for team)
-.claude/settings.local.json
+# Claude / Antigravity local settings
+.claude/
+
+# Personal / temp files
+notepad*.txt
+temp*.txt
+NOTEPAD_CONTENT.txt

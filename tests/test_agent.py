@@ -214,7 +214,7 @@ class TestAnalyzeTransactions:
 class TestSecurity:
 
     def test_pin_hash_default(self):
-        """Default PIN '1234' should match the stored hash."""
+        """Default PIN should match the stored hash."""
         computed = hashlib.sha256("1234".encode()).hexdigest()
         assert computed == PIN_HASH
 

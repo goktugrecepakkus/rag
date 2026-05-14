@@ -38,7 +38,6 @@ os.makedirs(LOG_DIR, exist_ok=True)
 os.makedirs(DATA_DIR, exist_ok=True)
 
 # ─── Security Constants ───
-# Default PIN '1234'
 PIN_HASH = os.getenv(
     "PIN_HASH",
     "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
