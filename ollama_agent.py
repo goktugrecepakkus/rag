@@ -3,6 +3,7 @@ import logging
 import os
 import psutil
 import subprocess
+from pathlib import Path
 import time
 import pandas as pd
 import ollama
@@ -47,90 +48,138 @@ def list_processes() -> str:
     except Exception as e:
         return f"Error: {e}"
 
+# Model-controlled paths are limited to a dedicated workspace.
+WORKSPACE = Path(__file__).resolve().parent / "workspace"
+WORKSPACE.mkdir(exist_ok=True)
+APP_NAMES = {"notepad", "calc", "chrome", "excel", "code"}
+TEXT_EXTENSIONS = {".txt", ".csv", ".md", ".json"}
+
+
+def workspace_path(path: str) -> Path:
+    root = WORKSPACE.resolve()
+    if WORKSPACE.is_symlink() or root != WORKSPACE:
+        raise ValueError("Workspace must not be a symbolic link or junction.")
+    requested = Path(path)
+    if requested.is_absolute() or requested.drive or any(
+        part == ".." or ":" in part for part in requested.parts
+    ):
+        raise ValueError("Use a relative path inside the workspace.")
+    target = (root / requested).resolve()
+    if not target.is_relative_to(root) or target.suffix.lower() not in TEXT_EXTENSIONS:
+        raise ValueError("Only text files inside the workspace are allowed.")
+    return target
+
+
+def approved_name(name: str) -> str:
+    alias = name.lower().strip().removesuffix(".exe")
+    if alias not in APP_NAMES:
+        raise ValueError("Application is not approved.")
+    return alias
+
+
+def application_path(alias: str) -> Path:
+    # Use fixed installation locations; do not search the current directory or PATH.
+    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    program_dirs = [Path(os.environ.get(k, default)) for k, default in (
+        ("ProgramFiles", r"C:\Program Files"),
+        ("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+    )]
+    candidates = {
+        "notepad": [system / "notepad.exe"],
+        "calc": [system / "calc.exe"],
+        "chrome": [p / "Google/Chrome/Application/chrome.exe" for p in program_dirs],
+        "excel": [p / "Microsoft Office/root/Office16/EXCEL.EXE" for p in program_dirs],
+        "code": [p / "Microsoft VS Code/Code.exe" for p in program_dirs],
+    }
+    for candidate in candidates[alias]:
+        if candidate.is_file():
+            return candidate
+    raise ValueError("Approved application is not installed in a supported location.")
+
+
 def open_application(name: str) -> str:
-    """Launch an application. Only allowed apps can be opened."""
-    whitelist = ['notepad', 'chrome', 'code', 'excel', 'python', 'calc']
-    base_name = name.lower().replace('.exe', '')
-    
-    if not any(w in base_name for w in whitelist):
-        return f"Security Error: Application '{name}' is not in the approved whitelist."
-        
     try:
-        logging.info(f"Opening application: {name}")
-        # Use shell=True for windows built-in paths (like notepad, calc)
-        subprocess.Popen(name, shell=True)
-        return f"Application '{name}' launched successfully."
-    except Exception as e:
-        return f"Error launching {name}: {e}"
+        alias = approved_name(name)
+        executable = application_path(alias)
+        subprocess.Popen([str(executable)], shell=False)
+        return f"Application '{alias}' launched."
+    except (ValueError, OSError) as e:
+        return f"Unable to open application: {e}"
+
 
 def close_application(name: str) -> str:
-    """Terminate a process by name."""
     try:
-        logging.info(f"Closing application: {name}")
+        alias = approved_name(name)
+        executable = application_path(alias).resolve()
         terminated = 0
-        for p in psutil.process_iter(['name']):
-            if p.info['name'] and name.lower() in p.info['name'].lower():
-                p.terminate()
-                terminated += 1
-        return f"Terminated {terminated} process(es) matching '{name}'."
-    except Exception as e:
-        return f"Error closing {name}: {e}"
+        for process in psutil.process_iter(["exe"]):
+            try:
+                if process.info["exe"] and Path(process.info["exe"]).resolve() == executable:
+                    process.terminate()
+                    terminated += 1
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return f"Terminated {terminated} approved process(es)."
+    except (ValueError, OSError) as e:
+        return f"Unable to close application: {e}"
+
 
 def create_file(path: str, content: str = "") -> str:
-    """Write a new file."""
     try:
-        if os.path.exists(path):
-            return f"Error: File '{path}' already exists."
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(content)
-        return f"File '{path}' created."
-    except Exception as e:
-        return f"Error creating file {path}: {e}"
+        target = workspace_path(path)
+        with target.open("x", encoding="utf-8") as file:
+            file.write(content)
+        return "File created in workspace."
+    except (ValueError, OSError) as e:
+        return f"Unable to create file: {e}"
+
 
 def read_file(path: str) -> str:
-    """Read file contents."""
     try:
-        if not os.path.exists(path):
-            return f"Error: File '{path}' not found."
-        with open(path, 'r', encoding='utf-8') as f:
-            content = f.read()
-        return str(content[:1000]) # truncated
-    except Exception as e:
-        return f"Error reading file {path}: {e}"
+        with workspace_path(path).open("r", encoding="utf-8") as file:
+            return file.read(1000)
+    except (ValueError, OSError) as e:
+        return f"Unable to read file: {e}"
+
 
 def write_file(path: str, content: str) -> str:
-    """Append or overwrite file (simplified to overwrite)."""
     try:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(content)
-        return f"File '{path}' updated."
-    except Exception as e:
-        return f"Error modifying file {path}: {e}"
+        target = workspace_path(path)
+        with target.open("r+", encoding="utf-8") as file:
+            file.write(content)
+            file.truncate()
+        return "Workspace file updated."
+    except (ValueError, OSError) as e:
+        return f"Unable to update file: {e}"
+
 
 def run_command(cmd: str) -> str:
-    """Execute a whitelisted shell command."""
-    safe_commands = ['dir', 'tasklist', 'ipconfig', 'echo']
-    forbidden_keywords = ['format', 'del', 'rd', 'shutdown', 'reg']
-    
-    if any(f in cmd.lower() for f in forbidden_keywords):
-        return f"Security Error: Command contains forbidden keywords."
-        
-    base_cmd = cmd.split()[0].lower()
-    
-    if base_cmd not in safe_commands:
-        return f"Security Error: Command '{base_cmd}' is not in the safe whitelist."
-        
+    """Run a fixed diagnostic operation, never a model-supplied shell command."""
+    command = cmd.strip().lower()
+    if command == "dir":
+        return "\n".join(sorted(p.name for p in WORKSPACE.iterdir()))[:1000]
+    if command not in {"tasklist", "ipconfig"}:
+        return "Security error: unsupported diagnostic operation."
+    system = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
     try:
-        logging.info(f"Executing command: {cmd}")
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=10)
-        return result.stdout[:1000] # truncate
-    except Exception as e:
-        return f"Error executing command: {e}"
+        result = subprocess.run(
+            [str(system / (command + ".exe"))],
+            shell=False, capture_output=True, text=True, timeout=10,
+            errors="replace",
+        )
+        return result.stdout[:1000]
+    except (OSError, subprocess.SubprocessError) as e:
+        return f"Diagnostic failed: {e}"
+
 
 def analyze_transactions(file_path: str) -> str:
     """Read a CSV file, sum up spending by category."""
     try:
-        df = pd.read_csv(file_path)
+        target = (Path(__file__).resolve().parent / "transactions.csv"
+                  if file_path == "transactions.csv" else workspace_path(file_path))
+        if target.suffix.lower() != ".csv":
+            return "Only CSV files are supported."
+        df = pd.read_csv(target)
         if 'Category' not in df.columns or 'Amount' not in df.columns:
             return "Error: CSV must contain 'Category' and 'Amount' columns."
         summary = df.groupby('Category')['Amount'].sum().to_dict()
@@ -181,22 +230,22 @@ TOOL_SCHEMA = [
     },
     {
         "name": "create_file",
-        "description": "Create a new file with optional content.",
+        "description": "Create a new text file in the workspace.",
         "params": {"path": "string", "content": "string (default empty)"}
     },
     {
         "name": "read_file",
-        "description": "Read text from a file. Truncated to 1000 chars.",
+        "description": "Read a text file in the workspace, up to 1000 chars.",
         "params": {"path": "string"}
     },
     {
         "name": "write_file",
-        "description": "Overwrite text into an existing file.",
+        "description": "Overwrite an existing text file in the workspace.",
         "params": {"path": "string", "content": "string"}
     },
     {
         "name": "run_command",
-        "description": "Run a whitelisted shell command (dir, tasklist, ipconfig, echo).",
+        "description": "Run a fixed diagnostic operation (dir, tasklist, ipconfig), without arguments.",
         "params": {"cmd": "string"}
     },
     {
@@ -283,7 +332,7 @@ CRITICAL RULES:
             return "Task stopped: Failed to reach the LLM after multiple attempts."
         
         reply = response['message']['content']
-        logging.info(f"LLM Reply:\n{reply}")
+        logging.info("Model response received")
         
         # Check if model wants to run a tool
         tool_call = parse_action(reply)
@@ -292,10 +341,13 @@ CRITICAL RULES:
             tool_name = tool_call["tool"]
             params = tool_call.get("params", {})
             
-            print(f"[*] Agent invoked tool '{tool_name}' with {params}")
+            print(f"[*] Agent invoked tool '{tool_name}'")
             
+            if not isinstance(tool_name, str) or not isinstance(params, dict):
+                return "Task stopped: invalid tool request."
+
             # Security Layer: Intercept risky operations
-            risky_tools = ['close_application', 'write_file', 'create_file', 'run_command']
+            risky_tools = ['open_application', 'close_application', 'write_file', 'create_file', 'read_file', 'analyze_transactions', 'run_command']
             if tool_name in risky_tools:
                 allowed = CONFIRM_CALLBACK(f"execute '{tool_name}' with parameters {params}")
                 if not allowed:
@@ -314,7 +366,7 @@ CRITICAL RULES:
             else:
                 observation = f"Error: Tool '{tool_name}' not found."
                 
-            logging.info(f"Observation: {observation}")
+            logging.info("Tool execution completed: %s", tool_name)
             
             # Feed observation back to history
             messages.append({'role': 'assistant', 'content': reply})
